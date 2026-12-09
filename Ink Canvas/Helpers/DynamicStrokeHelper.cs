@@ -12,7 +12,7 @@ using System.Windows.Input.StylusPlugIns;
 namespace Ink_Canvas.Helpers
 {
     /// <summary>
-    /// 基于 InkStrokeModeler（物理弹簧 + 抖动平滑 + 弯道自适应加密）与 DynamicRibbonStroke（矢量变宽丝带）
+    /// 基于 InkStrokeModeler（物理弹簧 + 抖动平滑 + 弯道自适应加密）与零相位双向弧长动态笔锋算法
     /// 实现 ICA 的全路径高质量实时动态笔锋。
     /// </summary>
     public static class DynamicStrokeHelper
@@ -21,10 +21,10 @@ namespace Ink_Canvas.Helpers
         public static readonly Guid ModeledPropertyGuid = new Guid("7E9F6C2B-4B41-4A9E-9F6A-3D2C8E1B5F01");
 
         /// <summary>
-        /// 面向 WPF DIP（96 DPI，单位：像素/秒）深度调优的 InkStrokeModeler 参数：
-        /// - 关闭过度拉回原始折线的 LoopContractionMitigation，充分发挥正版弹簧模型的顺滑度；
-        /// - 打开 MaxEstimatedAngleToTraversePerInput 弯道自动加密，彻底消除急转折角；
-        /// - 调优 WobbleSmoother 速度区间，有效抹平鼠标低速锯齿抖动。
+        /// 经过验证的微过阻尼像素坐标系参数（参考 oh_my_lazerboard / Google ink-stroke-modeler）：
+        /// - SpringMassConstant = 1 / 2800, DragConstant = 112（阻尼比 ~1.06，零过冲零振荡）
+        /// - WobbleSmoother: 0.06s 窗口，40~220 px/s 低速防抖
+        /// - 240Hz 升采样 + 弯道转角自适应加密
         /// </summary>
         public static StrokeModelParams CreateDefaultPixelParams()
         {
@@ -33,15 +33,14 @@ namespace Ink_Canvas.Helpers
                 WobbleSmoother = new WobbleSmootherParams
                 {
                     IsEnabled = true,
-                    Timeout = new ModelDuration(0.035),
-                    SpeedFloor = 80f,
-                    SpeedCeiling = 260f,
+                    Timeout = new ModelDuration(0.06),
+                    SpeedFloor = 40f,
+                    SpeedCeiling = 220f,
                 },
                 PositionModeler = new PositionModelerParams
                 {
-                    // 严格微过阻尼（omega_n = 45, zeta = 1.05）：数学上保证零过冲、零振荡，弯道极其顺滑跟手
-                    SpringMassConstant = 1.0f / 2025f,
-                    DragConstant = 94.5f,
+                    SpringMassConstant = 1.0f / 2800f,
+                    DragConstant = 112f,
                     LoopContractionMitigation = new PositionModelerParams.LoopContractionMitigationParameters
                     {
                         IsEnabled = false,
@@ -49,12 +48,11 @@ namespace Ink_Canvas.Helpers
                 },
                 Sampling = new SamplingParams
                 {
-                    MinOutputRate = 200.0,
-                    EndOfStrokeStoppingDistance = 0.4f,
-                    EndOfStrokeMaxIterations = 16,
+                    MinOutputRate = 240.0,
+                    EndOfStrokeStoppingDistance = 0.75f,
+                    EndOfStrokeMaxIterations = 24,
                     MaxOutputsPerCall = 10000,
-                    // 弯道每步最大转角 ~2.8°，自动在拐弯处加密采样
-                    MaxEstimatedAngleToTraversePerInput = 0.05,
+                    MaxEstimatedAngleToTraversePerInput = 0.06,
                 },
                 StylusStateModeler = new StylusStateModelerParams
                 {
@@ -64,35 +62,9 @@ namespace Ink_Canvas.Helpers
             };
         }
 
-        /// <summary>判断某压感值是否来自真实压感笔（而非默认 0.5 或 0）。</summary>
         public static bool IsHardwarePressure(float pressure)
         {
             return pressure > 0.001f && Math.Abs(pressure - 0.5f) > 0.002f;
-        }
-
-        /// <summary>
-        /// 将平滑后的物理速度（px/s）映射为克制自然的钢笔动态压感 [0.30, 0.70]：
-        /// 慢写顿笔微粗饱满，快扫行笔收细利落（绝不成细针）。
-        /// </summary>
-        public static float SpeedToPressure(float speedPxPerSec)
-        {
-            const float slowSpeed = 120f;
-            const float fastSpeed = 2200f;
-            const float maxPressure = 0.70f;
-            const float minPressure = 0.30f;
-
-            if (float.IsNaN(speedPxPerSec) || speedPxPerSec <= slowSpeed)
-            {
-                return maxPressure;
-            }
-            if (speedPxPerSec >= fastSpeed)
-            {
-                return minPressure;
-            }
-
-            float t = (speedPxPerSec - slowSpeed) / (fastSpeed - slowSpeed);
-            float smooth = t * t * (3f - 2f * t);
-            return maxPressure + (minPressure - maxPressure) * smooth;
         }
 
         public static float ClampPressure(float value)
@@ -102,339 +74,350 @@ namespace Ink_Canvas.Helpers
             return value;
         }
 
+        private static float Smoothstep(float t) => t * t * (3f - 2f * t);
+        private static float Lerp(float a, float b, float t) => a + (b - a) * t;
+        private static float Clamp01(float v) => v < 0f ? 0f : (v > 1f ? 1f : v);
+
         /// <summary>
-        /// 兜底：对已完成收集的原始笔画执行 InkStrokeModeler 物理建模与弧长平滑动态笔锋计算。
+        /// 零相位双向弧长 EMA 速度平滑 + 双向空间半径斜率限幅（|dr/ds| <= 0.25）+ 起笔/收笔 smoothstep 笔锋。
+        /// 直接从 InkStrokeModeler 的连续物理速度生成每一采样点的 StylusPoint（带编码压感）。
         /// </summary>
-        public static StylusPointCollection ModelCompletedStroke(StylusPointCollection rawPoints)
+        public static StylusPointCollection BuildStyledPointsFromResults(
+            IReadOnlyList<Result> points,
+            double baseDiameter,
+            bool applyFullEndTaper = true,
+            bool preserveHardwarePressure = false)
         {
-            if (rawPoints == null || rawPoints.Count < 2)
+            int count = points.Count;
+            var result = new StylusPointCollection(count);
+            if (count == 0) return result;
+
+            float baseRadius = (float)Math.Max(1.0, baseDiameter * 0.5);
+
+            if (count == 1)
             {
-                return rawPoints;
+                float scale = applyFullEndTaper ? 0.75f : 0.45f;
+                float p = (preserveHardwarePressure && points[0].Pressure >= 0f)
+                    ? points[0].Pressure
+                    : (float)(scale / DynamicRibbonStroke.PressureToScaleFactor);
+                result.Add(new StylusPoint(points[0].Position.X, points[0].Position.Y, ClampPressure(p)));
+                return result;
             }
+
+            if (preserveHardwarePressure)
+            {
+                for (int i = 0; i < count; i++)
+                {
+                    float p = points[i].Pressure >= 0f ? points[i].Pressure : 0.5f;
+                    result.Add(new StylusPoint(points[i].Position.X, points[i].Position.Y, ClampPressure(p)));
+                }
+                return result;
+            }
+
+            var cumLen = new float[count];
+            var segLen = new float[count];
+            var rawSpeed = new float[count];
+
+            for (int i = 0; i < count; i++)
+            {
+                if (i > 0)
+                {
+                    float dx = points[i].Position.X - points[i - 1].Position.X;
+                    float dy = points[i].Position.Y - points[i - 1].Position.Y;
+                    segLen[i] = (float)Math.Sqrt(dx * dx + dy * dy);
+                    cumLen[i] = cumLen[i - 1] + segLen[i];
+                }
+                rawSpeed[i] = points[i].Velocity.Magnitude;
+            }
+
+            // 起点速度沿用第 1 点，避免起笔 v=0 突然鼓大
+            rawSpeed[0] = rawSpeed[1];
+
+            // 零相位（正向 + 反向）弧长 EMA，彻底消除急转弯瞬时速度归零导致的圆球鼓包
+            float smoothLen = Math.Max(baseRadius * 4.5f, 32f);
+            var fwdSpeed = new float[count];
+            var bwdSpeed = new float[count];
+
+            fwdSpeed[0] = rawSpeed[0];
+            for (int i = 1; i < count; i++)
+            {
+                float alpha = 1f - (float)Math.Exp(-segLen[i] / smoothLen);
+                fwdSpeed[i] = Lerp(fwdSpeed[i - 1], rawSpeed[i], alpha);
+            }
+
+            bwdSpeed[count - 1] = rawSpeed[count - 1];
+            for (int i = count - 2; i >= 0; i--)
+            {
+                float alpha = 1f - (float)Math.Exp(-segLen[i + 1] / smoothLen);
+                bwdSpeed[i] = Lerp(bwdSpeed[i + 1], rawSpeed[i], alpha);
+            }
+
+            var speedScales = new float[count];
+            for (int i = 0; i < count; i++)
+            {
+                float smoothedSpeed = 0.5f * (fwdSpeed[i] + bwdSpeed[i]);
+                float speedT = Clamp01(smoothedSpeed / 1800f);
+                speedScales[i] = Lerp(1.18f, 0.40f, Smoothstep(speedT));
+            }
+
+            float totalLen = cumLen[count - 1];
+            float startLen = Math.Min(totalLen * 0.25f, Math.Max(baseRadius * 3.5f, 22f));
+            float endLen = applyFullEndTaper
+                ? Math.Min(totalLen * 0.45f, Math.Max(baseRadius * 7.0f, 56f))
+                : Math.Min(totalLen * 0.22f, Math.Max(baseRadius * 3.0f, 24f));
+
+            float minRadius = Math.Max(0.6f, baseRadius * 0.08f);
+            var radii = new float[count];
+
+            for (int i = 0; i < count; i++)
+            {
+                float s = cumLen[i];
+                float startTaper = startLen > 0.001f
+                    ? Lerp(0.45f, 1.0f, Smoothstep(Clamp01(s / startLen)))
+                    : 1.0f;
+
+                float distFromEnd = totalLen - s;
+                float endMin = applyFullEndTaper ? 0.08f : 0.35f;
+                float endTaper = endLen > 0.001f
+                    ? Lerp(endMin, 1.0f, Smoothstep(Clamp01(distFromEnd / endLen)))
+                    : 1.0f;
+
+                radii[i] = Math.Max(minRadius, baseRadius * speedScales[i] * startTaper * endTaper);
+            }
+
+            // 双向空间斜率限幅 (|dr/ds| <= 0.25)，杜绝任何局部鼓包
+            const float maxRadiusSlope = 0.25f;
+            for (int i = 1; i < count; i++)
+                radii[i] = Math.Min(radii[i], radii[i - 1] + maxRadiusSlope * segLen[i]);
+            for (int i = count - 2; i >= 0; i--)
+                radii[i] = Math.Min(radii[i], radii[i + 1] + maxRadiusSlope * segLen[i + 1]);
+
+            for (int i = 0; i < count; i++)
+            {
+                float r = Math.Max(minRadius, radii[i]);
+                float scale = r / baseRadius;
+                float encodedPressure = (float)(scale / DynamicRibbonStroke.PressureToScaleFactor);
+                result.Add(new StylusPoint(points[i].Position.X, points[i].Position.Y, ClampPressure(encodedPressure)));
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// 兜底：对已完成收集的原始笔画执行 InkStrokeModeler 物理建模与零相位动态笔锋计算。
+        /// </summary>
+        public static StylusPointCollection ModelCompletedStroke(StylusPointCollection rawPoints, double baseDiameter = 2.5)
+        {
+            if (rawPoints == null || rawPoints.Count < 2) return rawPoints;
 
             var modeler = new StrokeModeler();
-            Status initStatus = modeler.Reset(CreateDefaultPixelParams());
-            if (!initStatus.IsOk)
-            {
-                return rawPoints;
-            }
+            if (!modeler.Reset(CreateDefaultPixelParams()).IsOk) return rawPoints;
 
             const double dt = 1.0 / 120.0;
-            var modeledResults = new List<Result>(rawPoints.Count * 2);
+            var modeled = new List<Result>(rawPoints.Count * 2);
+            var stepBuf = new List<Result>(16);
 
             double time = 0.0;
-            Vec2 lastPos = new Vec2((float)rawPoints[0].X, (float)rawPoints[0].Y);
-            modeler.Update(new Input(InputEventType.Down, lastPos, new Time(time)), modeledResults);
+            Vec2 lastEmitted = new Vec2((float)rawPoints[0].X, (float)rawPoints[0].Y);
+            modeler.Update(new Input(InputEventType.Down, lastEmitted, new Time(time)), stepBuf);
+            modeled.AddRange(stepBuf);
 
             for (int i = 1; i < rawPoints.Count; i++)
             {
                 time += dt;
                 var pos = new Vec2((float)rawPoints[i].X, (float)rawPoints[i].Y);
                 InputEventType evt = (i == rawPoints.Count - 1) ? InputEventType.Up : InputEventType.Move;
-                modeler.Update(new Input(evt, pos, new Time(time)), modeledResults);
-                lastPos = pos;
-            }
-
-            if (modeledResults.Count < 2)
-            {
-                return rawPoints;
-            }
-
-            // 计算累计弧长，按弧长做起笔入锋、收笔出锋与变化率限幅
-            int total = modeledResults.Count;
-            var arcLen = new double[total];
-            arcLen[0] = 0;
-            for (int i = 1; i < total; i++)
-            {
-                float dx = modeledResults[i].Position.X - modeledResults[i - 1].Position.X;
-                float dy = modeledResults[i].Position.Y - modeledResults[i - 1].Position.Y;
-                arcLen[i] = arcLen[i - 1] + Math.Sqrt(dx * dx + dy * dy);
-            }
-            double totalLen = arcLen[total - 1];
-
-            var output = new StylusPointCollection(total);
-            float smoothedSpeed = 350f;
-            float currentPressure = 0.45f;
-            const double startTaperLen = 10.0;
-            double endTaperLen = Math.Min(18.0, totalLen * 0.15);
-
-            for (int i = 0; i < total; i++)
-            {
-                Result r = modeledResults[i];
-                double ds = i > 0 ? (arcLen[i] - arcLen[i - 1]) : 0.0;
-
-                float speed = r.Velocity.Magnitude;
-                smoothedSpeed = smoothedSpeed + (speed - smoothedSpeed) * 0.18f;
-                float target = SpeedToPressure(smoothedSpeed);
-
-                if (arcLen[i] < startTaperLen)
+                stepBuf.Clear();
+                modeler.Update(new Input(evt, pos, new Time(time)), stepBuf);
+                foreach (var r in stepBuf)
                 {
-                    float k = (float)(arcLen[i] / startTaperLen);
-                    float smoothK = k * k * (3f - 2f * k);
-                    target = 0.36f + (target - 0.36f) * smoothK;
+                    float dx = r.Position.X - lastEmitted.X;
+                    float dy = r.Position.Y - lastEmitted.Y;
+                    if (dx * dx + dy * dy >= 1.5f * 1.5f || evt == InputEventType.Up)
+                    {
+                        modeled.Add(r);
+                        lastEmitted = r.Position;
+                    }
                 }
-
-                float maxDelta = (float)Math.Max(0.010, ds * 0.008);
-                float delta = target - currentPressure;
-                if (delta > maxDelta) delta = maxDelta;
-                else if (delta < -maxDelta) delta = -maxDelta;
-                currentPressure += delta;
-
-                float finalPressure = currentPressure;
-
-                double remain = totalLen - arcLen[i];
-                if (endTaperLen > 1.0 && remain < endTaperLen)
-                {
-                    float ratio = (float)(remain / endTaperLen);
-                    float smoothRatio = ratio * ratio * (3f - 2f * ratio);
-                    finalPressure = 0.18f + (finalPressure - 0.18f) * smoothRatio;
-                }
-
-                output.Add(new StylusPoint(r.Position.X, r.Position.Y, ClampPressure(finalPressure)));
             }
 
-            return output;
+            if (modeled.Count < 2) return rawPoints;
+            return BuildStyledPointsFromResults(modeled, baseDiameter, applyFullEndTaper: true, preserveHardwarePressure: false);
         }
     }
 
     /// <summary>
-    /// 单条笔画的实时动态笔锋会话（带速度时间窗滤波、弧长变化率限幅、弧长起笔/收笔出锋与低延迟预测）。
+    /// 单条笔画的实时动态笔锋会话：
+    /// 持续累计 InkStrokeModeler 输出，每帧对 ModeledResults + Predict() 执行零相位双向笔锋计算，
+    /// 实现边写边出完美收锋、转弯零鼓包、抬笔零跳变的实时书写体验。
     /// </summary>
     public sealed class DynamicStrokeSession
     {
         private readonly StrokeModeler _modeler = new StrokeModeler();
         private readonly Stopwatch _stopwatch = new Stopwatch();
-        private readonly List<Result> _buffer = new List<Result>(24);
+        private readonly List<Result> _modeledResults = new List<Result>(128);
+        private readonly List<Result> _stepBuffer = new List<Result>(24);
         private readonly List<Result> _predictBuffer = new List<Result>(24);
+        private readonly double _baseDiameter;
 
         private bool _started;
         private bool _hasHardwarePressure;
         private double _lastTimestampSec = -1.0;
         private Vec2 _lastRawPos;
-        private Vec2 _lastModeledPos;
-        private double _totalArcLength;
-        private float _smoothedSpeed = 260f;
-        private float _currentPressure = 0.32f;
-        private StylusPoint? _lastEmittedPoint;
+        private Vec2 _lastEmittedPos;
 
-        private const double StartTaperArcLen = 14.0;
+        private const float MinOutputDistanceSq = 1.5f * 1.5f;
 
-        public StylusPoint? LastEmittedPoint => _lastEmittedPoint;
-
-        public DynamicStrokeSession()
+        public DynamicStrokeSession(double baseDiameter = 2.5)
         {
+            _baseDiameter = Math.Max(1.0, baseDiameter);
             _modeler.Reset(DynamicStrokeHelper.CreateDefaultPixelParams());
         }
 
         private double NextTimestampSec()
         {
             double now = _stopwatch.Elapsed.TotalSeconds;
-            if (now <= _lastTimestampSec)
-            {
-                now = _lastTimestampSec + 0.0005;
-            }
+            if (now <= _lastTimestampSec) now = _lastTimestampSec + 0.0005;
             _lastTimestampSec = now;
             return now;
         }
 
-        public List<StylusPoint> Start(Point pos, float rawPressure)
+        public StylusPointCollection Start(Point pos, float rawPressure)
         {
             _stopwatch.Restart();
             _lastTimestampSec = 0.0;
             _lastRawPos = new Vec2((float)pos.X, (float)pos.Y);
-            _lastModeledPos = _lastRawPos;
-            _totalArcLength = 0.0;
-            _smoothedSpeed = 260f;
+            _lastEmittedPos = _lastRawPos;
             _hasHardwarePressure = DynamicStrokeHelper.IsHardwarePressure(rawPressure);
-            _currentPressure = _hasHardwarePressure ? rawPressure : 0.30f;
-            _lastEmittedPoint = null;
+            _modeledResults.Clear();
 
-            _buffer.Clear();
+            _stepBuffer.Clear();
             float inputPressure = _hasHardwarePressure ? rawPressure : -1f;
             Status status = _modeler.Update(
                 new Input(InputEventType.Down, _lastRawPos, new Time(0.0), inputPressure),
-                _buffer);
+                _stepBuffer);
 
             _started = status.IsOk;
-            return ConvertBuffer(_buffer, isUp: false, commitState: true);
-        }
-
-        public List<StylusPoint> Move(Point pos, float rawPressure)
-        {
-            if (!_started)
+            if (_stepBuffer.Count > 0)
             {
-                return Start(pos, rawPressure);
+                _modeledResults.Add(_stepBuffer[0]);
+                _lastEmittedPos = _stepBuffer[0].Position;
             }
 
-            if (DynamicStrokeHelper.IsHardwarePressure(rawPressure))
-            {
-                _hasHardwarePressure = true;
-            }
-
-            var currentPos = new Vec2((float)pos.X, (float)pos.Y);
-            double t = NextTimestampSec();
-            _lastRawPos = currentPos;
-
-            _buffer.Clear();
-            float inputPressure = _hasHardwarePressure ? rawPressure : -1f;
-            Status status = _modeler.Update(
-                new Input(InputEventType.Move, currentPos, new Time(t), inputPressure),
-                _buffer);
-
-            if (!status.IsOk)
-            {
-                return new List<StylusPoint>();
-            }
-            return ConvertBuffer(_buffer, isUp: false, commitState: true);
+            return DynamicStrokeHelper.BuildStyledPointsFromResults(
+                _modeledResults, _baseDiameter, applyFullEndTaper: false, preserveHardwarePressure: _hasHardwarePressure);
         }
 
         /// <summary>
-        /// 获取当前帧的低延迟预测追尾点（不修改模型内部状态，仅用于实时预览绘制）。
+        /// 喂入新坐标并返回当前整条实时预览点集（包含零延迟预测追尾与实时收锋）。
         /// </summary>
-        public List<StylusPoint> Predict()
+        public StylusPointCollection MoveAndBuildPreview(Point pos, float rawPressure)
         {
-            if (!_started)
+            if (!_started) return Start(pos, rawPressure);
+
+            var currentPos = new Vec2((float)pos.X, (float)pos.Y);
+            float rawDx = currentPos.X - _lastRawPos.X;
+            float rawDy = currentPos.Y - _lastRawPos.Y;
+            if (rawDx * rawDx + rawDy * rawDy < 0.25f)
             {
-                return new List<StylusPoint>();
+                return null; // 鼠标几乎未移动，跳过无效重绘
             }
 
-            _predictBuffer.Clear();
-            Status status = _modeler.Predict(_predictBuffer);
-            if (!status.IsOk || _predictBuffer.Count == 0)
+            if (DynamicStrokeHelper.IsHardwarePressure(rawPressure)) _hasHardwarePressure = true;
+
+            double t = NextTimestampSec();
+            _lastRawPos = currentPos;
+
+            _stepBuffer.Clear();
+            float inputPressure = _hasHardwarePressure ? rawPressure : -1f;
+            Status status = _modeler.Update(
+                new Input(InputEventType.Move, currentPos, new Time(t), inputPressure),
+                _stepBuffer);
+
+            if (status.IsOk)
             {
-                return new List<StylusPoint>();
+                for (int i = 0; i < _stepBuffer.Count; i++)
+                {
+                    Result r = _stepBuffer[i];
+                    float dx = r.Position.X - _lastEmittedPos.X;
+                    float dy = r.Position.Y - _lastEmittedPos.Y;
+                    if (dx * dx + dy * dy >= MinOutputDistanceSq)
+                    {
+                        _modeledResults.Add(r);
+                        _lastEmittedPos = r.Position;
+                    }
+                }
             }
-            return ConvertBuffer(_predictBuffer, isUp: true, commitState: false);
+
+            // 拼接非破坏性预测追尾用于实时零延迟预览
+            _predictBuffer.Clear();
+            _modeler.Predict(_predictBuffer);
+
+            var previewResults = new List<Result>(_modeledResults.Count + _predictBuffer.Count);
+            previewResults.AddRange(_modeledResults);
+            Vec2 simLast = _lastEmittedPos;
+            for (int i = 0; i < _predictBuffer.Count && i < 6; i++)
+            {
+                Result r = _predictBuffer[i];
+                float dx = r.Position.X - simLast.X;
+                float dy = r.Position.Y - simLast.Y;
+                if (dx * dx + dy * dy >= MinOutputDistanceSq)
+                {
+                    previewResults.Add(r);
+                    simLast = r.Position;
+                }
+            }
+
+            return DynamicStrokeHelper.BuildStyledPointsFromResults(
+                previewResults, _baseDiameter, applyFullEndTaper: true, preserveHardwarePressure: _hasHardwarePressure);
         }
 
-        public List<StylusPoint> End(Point? pos = null, float rawPressure = -1f)
+        /// <summary>结束笔画并返回最终整条高质量动态笔锋点集。</summary>
+        public StylusPointCollection End(Point? pos = null, float rawPressure = -1f)
         {
-            if (!_started)
-            {
-                return new List<StylusPoint>();
-            }
+            if (!_started) return new StylusPointCollection();
 
             Vec2 endPos = pos.HasValue ? new Vec2((float)pos.Value.X, (float)pos.Value.Y) : _lastRawPos;
             double t = NextTimestampSec();
 
-            _buffer.Clear();
+            _stepBuffer.Clear();
             float inputPressure = _hasHardwarePressure && rawPressure >= 0f ? rawPressure : -1f;
             Status status = _modeler.Update(
                 new Input(InputEventType.Up, endPos, new Time(t), inputPressure),
-                _buffer);
+                _stepBuffer);
 
             _started = false;
-            if (!status.IsOk)
+            if (status.IsOk)
             {
-                return new List<StylusPoint>();
-            }
-            return ConvertBuffer(_buffer, isUp: true, commitState: true);
-        }
-
-        private List<StylusPoint> ConvertBuffer(List<Result> source, bool isUp, bool commitState)
-        {
-            int count = source.Count;
-            var points = new List<StylusPoint>(count);
-            if (count == 0) return points;
-
-            float localSpeed = _smoothedSpeed;
-            float localPressure = _currentPressure;
-            double localArc = _totalArcLength;
-            Vec2 prevPos = _lastModeledPos;
-
-            // 预计算本段弧长用于收笔平滑出锋
-            double segmentTotalArc = 0;
-            if (isUp && count > 1)
-            {
-                Vec2 p0 = prevPos;
-                for (int i = 0; i < count; i++)
+                for (int i = 0; i < _stepBuffer.Count; i++)
                 {
-                    float dx = source[i].Position.X - p0.X;
-                    float dy = source[i].Position.Y - p0.Y;
-                    segmentTotalArc += Math.Sqrt(dx * dx + dy * dy);
-                    p0 = source[i].Position;
-                }
-            }
-            double segmentTravelled = 0;
-
-            for (int i = 0; i < count; i++)
-            {
-                Result r = source[i];
-                float dx = r.Position.X - prevPos.X;
-                float dy = r.Position.Y - prevPos.Y;
-                double ds = Math.Sqrt(dx * dx + dy * dy);
-                prevPos = r.Position;
-                localArc += ds;
-                segmentTravelled += ds;
-
-                float finalPressure;
-                if (_hasHardwarePressure && r.Pressure >= 0f)
-                {
-                    finalPressure = r.Pressure;
-                }
-                else
-                {
-                    float speed = r.Velocity.Magnitude;
-                    localSpeed = localSpeed + (speed - localSpeed) * 0.18f;
-                    float target = DynamicStrokeHelper.SpeedToPressure(localSpeed);
-
-                    // 起笔按弧长平滑入锋
-                    if (localArc < StartTaperArcLen)
+                    Result r = _stepBuffer[i];
+                    float dx = r.Position.X - _lastEmittedPos.X;
+                    float dy = r.Position.Y - _lastEmittedPos.Y;
+                    bool isLast = (i == _stepBuffer.Count - 1);
+                    if (dx * dx + dy * dy >= MinOutputDistanceSq || (isLast && dx * dx + dy * dy > 0.04f))
                     {
-                        float k = (float)(localArc / StartTaperArcLen);
-                        float smoothK = k * k * (3f - 2f * k);
-                        target = 0.36f + (target - 0.36f) * smoothK;
-                    }
-
-                    // 按弧长限幅，彻底杜绝鼓包/串珠
-                    float maxDelta = (float)Math.Max(0.010, ds * 0.008);
-                    float delta = target - localPressure;
-                    if (delta > maxDelta) delta = maxDelta;
-                    else if (delta < -maxDelta) delta = -maxDelta;
-                    localPressure += delta;
-
-                    finalPressure = localPressure;
-
-                    // 收笔/预测追尾按弧长利落收尖（不拉细针）
-                    if (isUp && count > 1)
-                    {
-                        float remainRatio = segmentTotalArc > 1e-3
-                            ? (float)Math.Max(0.0, 1.0 - segmentTravelled / segmentTotalArc)
-                            : (float)(count - 1 - i) / (count - 1);
-                        float smoothRatio = remainRatio * remainRatio * (3f - 2f * remainRatio);
-                        finalPressure = 0.18f + (finalPressure - 0.18f) * smoothRatio;
+                        _modeledResults.Add(r);
+                        _lastEmittedPos = r.Position;
                     }
                 }
-
-                var sp = new StylusPoint(r.Position.X, r.Position.Y, DynamicStrokeHelper.ClampPressure(finalPressure));
-                points.Add(sp);
-                if (commitState)
-                {
-                    _lastEmittedPoint = sp;
-                }
             }
 
-            if (commitState)
-            {
-                _smoothedSpeed = localSpeed;
-                _currentPressure = localPressure;
-                _totalArcLength = localArc;
-                _lastModeledPos = prevPos;
-            }
-
-            return points;
+            return DynamicStrokeHelper.BuildStyledPointsFromResults(
+                _modeledResults, _baseDiameter, applyFullEndTaper: true, preserveHardwarePressure: _hasHardwarePressure);
         }
     }
 
     /// <summary>
-    /// WPF InkCanvas 实时动态笔锋插件（继承 StylusPlugIn，插入在 InkCanvas.StylusPlugIns 首位）。
-    /// 用于触控笔 / 单点触控的 RealTimeStylus 实时管线。
+    /// WPF InkCanvas 实时动态笔锋插件（用于触控笔 / 非多点触控模式下的 RealTimeStylus 管线）。
     /// </summary>
     public sealed class DynamicStrokePlugIn : StylusPlugIn
     {
         private readonly Func<bool> _shouldModel;
         private readonly object _syncLock = new object();
-        private readonly Dictionary<int, DynamicStrokeSession> _sessions = new Dictionary<int, DynamicStrokeSession>();
+        private readonly Dictionary<int, StrokeModeler> _modelers = new Dictionary<int, StrokeModeler>();
+        private readonly Dictionary<int, Stopwatch> _timers = new Dictionary<int, Stopwatch>();
+        private readonly Dictionary<int, double> _lastTimes = new Dictionary<int, double>();
         private volatile bool _lastStrokeWasModeled;
 
         public DynamicStrokePlugIn(Func<bool> shouldModel)
@@ -455,99 +438,110 @@ namespace Ink_Canvas.Helpers
             {
                 try
                 {
-                    StylusPointCollection rawPoints = rawStylusInput.GetStylusPoints();
-                    if (rawPoints != null && rawPoints.Count > 0)
+                    var raw = rawStylusInput.GetStylusPoints();
+                    if (raw != null && raw.Count > 0)
                     {
-                        var session = new DynamicStrokeSession();
-                        var modeled = new List<StylusPoint>(rawPoints.Count * 2);
-                        modeled.AddRange(session.Start(new Point(rawPoints[0].X, rawPoints[0].Y), rawPoints[0].PressureFactor));
-                        for (int i = 1; i < rawPoints.Count; i++)
-                        {
-                            modeled.AddRange(session.Move(new Point(rawPoints[i].X, rawPoints[i].Y), rawPoints[i].PressureFactor));
-                        }
+                        var modeler = new StrokeModeler();
+                        modeler.Reset(DynamicStrokeHelper.CreateDefaultPixelParams());
+                        var sw = Stopwatch.StartNew();
+                        var buf = new List<Result>(8);
+                        modeler.Update(new Input(InputEventType.Down, new Vec2((float)raw[0].X, (float)raw[0].Y), new Time(0), raw[0].PressureFactor), buf);
 
                         lock (_syncLock)
                         {
-                            _sessions[rawStylusInput.StylusDeviceId] = session;
+                            _modelers[rawStylusInput.StylusDeviceId] = modeler;
+                            _timers[rawStylusInput.StylusDeviceId] = sw;
+                            _lastTimes[rawStylusInput.StylusDeviceId] = 0;
                         }
-
-                        ApplyModeledPoints(rawStylusInput, rawPoints, modeled, session.LastEmittedPoint);
                     }
                 }
                 catch { }
             }
-
             base.OnStylusDown(rawStylusInput);
         }
 
         protected override void OnStylusMove(RawStylusInput rawStylusInput)
         {
-            DynamicStrokeSession session = null;
+            StrokeModeler modeler = null;
+            Stopwatch sw = null;
+            double lastT = 0;
             lock (_syncLock)
             {
-                _sessions.TryGetValue(rawStylusInput.StylusDeviceId, out session);
+                if (_modelers.TryGetValue(rawStylusInput.StylusDeviceId, out modeler))
+                {
+                    sw = _timers[rawStylusInput.StylusDeviceId];
+                    lastT = _lastTimes[rawStylusInput.StylusDeviceId];
+                }
             }
 
-            if (session != null)
+            if (modeler != null && sw != null)
             {
                 try
                 {
-                    StylusPointCollection rawPoints = rawStylusInput.GetStylusPoints();
-                    if (rawPoints != null && rawPoints.Count > 0)
+                    var raw = rawStylusInput.GetStylusPoints();
+                    if (raw != null && raw.Count > 0)
                     {
-                        var modeled = new List<StylusPoint>(rawPoints.Count * 2);
-                        for (int i = 0; i < rawPoints.Count; i++)
+                        var buf = new List<Result>(raw.Count * 2);
+                        for (int i = 0; i < raw.Count; i++)
                         {
-                            modeled.AddRange(session.Move(new Point(rawPoints[i].X, rawPoints[i].Y), rawPoints[i].PressureFactor));
+                            double t = sw.Elapsed.TotalSeconds;
+                            if (t <= lastT) t = lastT + 0.0005;
+                            lastT = t;
+                            modeler.Update(new Input(InputEventType.Move, new Vec2((float)raw[i].X, (float)raw[i].Y), new Time(t), raw[i].PressureFactor), buf);
                         }
-
-                        ApplyModeledPoints(rawStylusInput, rawPoints, modeled, session.LastEmittedPoint);
+                        lock (_syncLock)
+                        {
+                            _lastTimes[rawStylusInput.StylusDeviceId] = lastT;
+                        }
+                        if (buf.Count > 0)
+                        {
+                            ApplyResults(rawStylusInput, raw.Description, buf);
+                        }
                     }
                 }
                 catch { }
             }
-
             base.OnStylusMove(rawStylusInput);
         }
 
         protected override void OnStylusUp(RawStylusInput rawStylusInput)
         {
-            DynamicStrokeSession session = null;
+            StrokeModeler modeler = null;
+            Stopwatch sw = null;
+            double lastT = 0;
             lock (_syncLock)
             {
-                if (_sessions.TryGetValue(rawStylusInput.StylusDeviceId, out session))
+                if (_modelers.TryGetValue(rawStylusInput.StylusDeviceId, out modeler))
                 {
-                    _sessions.Remove(rawStylusInput.StylusDeviceId);
+                    sw = _timers[rawStylusInput.StylusDeviceId];
+                    lastT = _lastTimes[rawStylusInput.StylusDeviceId];
+                    _modelers.Remove(rawStylusInput.StylusDeviceId);
+                    _timers.Remove(rawStylusInput.StylusDeviceId);
+                    _lastTimes.Remove(rawStylusInput.StylusDeviceId);
                 }
             }
 
-            if (session != null)
+            if (modeler != null && sw != null)
             {
                 try
                 {
-                    StylusPointCollection rawPoints = rawStylusInput.GetStylusPoints();
-                    Point? endPos = null;
-                    float endPressure = -1f;
-                    var modeled = new List<StylusPoint>(24);
-
-                    if (rawPoints != null && rawPoints.Count > 0)
+                    var raw = rawStylusInput.GetStylusPoints();
+                    if (raw != null && raw.Count > 0)
                     {
-                        for (int i = 0; i < rawPoints.Count - 1; i++)
+                        var buf = new List<Result>(24);
+                        double t = sw.Elapsed.TotalSeconds;
+                        if (t <= lastT) t = lastT + 0.0005;
+                        var last = raw[raw.Count - 1];
+                        modeler.Update(new Input(InputEventType.Up, new Vec2((float)last.X, (float)last.Y), new Time(t), last.PressureFactor), buf);
+                        if (buf.Count > 0)
                         {
-                            modeled.AddRange(session.Move(new Point(rawPoints[i].X, rawPoints[i].Y), rawPoints[i].PressureFactor));
+                            ApplyResults(rawStylusInput, raw.Description, buf);
                         }
-                        var last = rawPoints[rawPoints.Count - 1];
-                        endPos = new Point(last.X, last.Y);
-                        endPressure = last.PressureFactor;
+                        _lastStrokeWasModeled = true;
                     }
-
-                    modeled.AddRange(session.End(endPos, endPressure));
-                    ApplyModeledPoints(rawStylusInput, rawPoints, modeled, session.LastEmittedPoint);
-                    _lastStrokeWasModeled = true;
                 }
                 catch { }
             }
-
             base.OnStylusUp(rawStylusInput);
         }
 
@@ -557,56 +551,26 @@ namespace Ink_Canvas.Helpers
             catch { return false; }
         }
 
-        private static void ApplyModeledPoints(
-            RawStylusInput rawStylusInput,
-            StylusPointCollection rawPoints,
-            List<StylusPoint> modeled,
-            StylusPoint? fallbackPoint)
+        private static void ApplyResults(RawStylusInput rawStylusInput, StylusPointDescription desc, List<Result> results)
         {
-            if (rawPoints == null) return;
-
-            StylusPointDescription desc = rawPoints.Description;
             var replacement = new StylusPointCollection(desc);
-
-            if (modeled.Count > 0)
-            {
-                for (int i = 0; i < modeled.Count; i++)
-                {
-                    replacement.Add(CreateCompatiblePoint(modeled[i], desc));
-                }
-            }
-            else if (fallbackPoint.HasValue)
-            {
-                replacement.Add(CreateCompatiblePoint(fallbackPoint.Value, desc));
-            }
-            else
-            {
-                return;
-            }
-
-            if (replacement.Count > 0)
-            {
-                rawStylusInput.SetStylusPoints(replacement);
-            }
-        }
-
-        private static StylusPoint CreateCompatiblePoint(StylusPoint src, StylusPointDescription desc)
-        {
             int additionalCount = desc.PropertyCount - 3;
-            if (additionalCount <= 0)
+            for (int i = 0; i < results.Count; i++)
             {
-                return new StylusPoint(src.X, src.Y, src.PressureFactor, desc, null);
+                Result r = results[i];
+                float p = DynamicStrokeHelper.ClampPressure(r.Pressure >= 0 ? r.Pressure : 0.5f);
+                var sp = additionalCount <= 0
+                    ? new StylusPoint(r.Position.X, r.Position.Y, p, desc, null)
+                    : new StylusPoint(r.Position.X, r.Position.Y, p, desc, new int[additionalCount]);
+                replacement.Add(sp);
             }
-            return new StylusPoint(src.X, src.Y, src.PressureFactor, desc, new int[additionalCount]);
+            if (replacement.Count > 0) rawStylusInput.SetStylusPoints(replacement);
         }
     }
 }
 
 namespace Ink_Canvas
 {
-    /// <summary>
-    /// 轻量 InkCanvas 派生类，用于暴露受保护的 StylusPlugIns 集合以挂载实时动态笔锋插件。
-    /// </summary>
     public class DynamicInkCanvas : InkCanvas
     {
         public void AttachDynamicStrokePlugIn(Helpers.DynamicStrokePlugIn plugIn)

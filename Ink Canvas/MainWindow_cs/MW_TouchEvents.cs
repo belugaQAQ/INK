@@ -94,7 +94,8 @@ namespace Ink_Canvas
             {
                 try
                 {
-                    var session = new DynamicStrokeSession();
+                    double baseDia = (inkCanvas.DefaultDrawingAttributes.Width + inkCanvas.DefaultDrawingAttributes.Height) * 0.5;
+                    var session = new DynamicStrokeSession(baseDia);
                     DynamicStrokeSessionList[e.StylusDevice.Id] = session;
                     var pts = e.GetStylusPoints(this);
                     if (pts.Count > 0)
@@ -102,11 +103,7 @@ namespace Ink_Canvas
                         var first = pts[0];
                         var modeled = session.Start(new Point(first.X, first.Y), first.PressureFactor);
                         var strokeVisual = GetStrokeVisual(e.StylusDevice.Id);
-                        foreach (var sp in modeled)
-                        {
-                            strokeVisual.Add(sp);
-                        }
-                        strokeVisual.Redraw();
+                        strokeVisual.ReplaceAndRedraw(modeled);
                     }
                 }
                 catch { }
@@ -132,10 +129,10 @@ namespace Ink_Canvas
                             var pts = e.GetStylusPoints(this);
                             Point? endPos = pts.Count > 0 ? new Point(pts[pts.Count - 1].X, pts[pts.Count - 1].Y) : (Point?)null;
                             float endPressure = pts.Count > 0 ? pts[pts.Count - 1].PressureFactor : -1f;
-                            var tailPoints = session.End(endPos, endPressure);
-                            foreach (var sp in tailPoints)
+                            var finalPoints = session.End(endPos, endPressure);
+                            if (finalPoints != null && finalPoints.Count > 0)
                             {
-                                strokeVisual.Add(sp);
+                                strokeVisual.ReplaceAndRedraw(finalPoints);
                             }
                             if (strokeVisual.Stroke != null)
                             {
@@ -195,15 +192,16 @@ namespace Ink_Canvas
                 var stylusPointCollection = e.GetStylusPoints(this);
                 if (DynamicStrokeSessionList.TryGetValue(e.StylusDevice.Id, out var session))
                 {
+                    StylusPointCollection latestPreview = null;
                     foreach (var stylusPoint in stylusPointCollection)
                     {
-                        var modeled = session.Move(new Point(stylusPoint.X, stylusPoint.Y), stylusPoint.PressureFactor);
-                        foreach (var sp in modeled)
-                        {
-                            strokeVisual.Add(sp);
-                        }
+                        var preview = session.MoveAndBuildPreview(new Point(stylusPoint.X, stylusPoint.Y), stylusPoint.PressureFactor);
+                        if (preview != null) latestPreview = preview;
                     }
-                    strokeVisual.Redraw(session.Predict());
+                    if (latestPreview != null)
+                    {
+                        strokeVisual.ReplaceAndRedraw(latestPreview);
+                    }
                 }
                 else
                 {
@@ -289,17 +287,14 @@ namespace Ink_Canvas
                 CleanupMouseDynamicPreview();
 
                 Point pos = e.GetPosition(inkCanvas);
-                _mouseDynamicSession = new DynamicStrokeSession();
+                double baseDia = (inkCanvas.DefaultDrawingAttributes.Width + inkCanvas.DefaultDrawingAttributes.Height) * 0.5;
+                _mouseDynamicSession = new DynamicStrokeSession(baseDia);
                 _mouseStrokeVisual = new StrokeVisual(inkCanvas.DefaultDrawingAttributes.Clone(), useRibbonRenderer: true);
                 _mouseVisualCanvas = new VisualCanvas(_mouseStrokeVisual);
                 inkCanvas.Children.Add(_mouseVisualCanvas);
 
                 var startPoints = _mouseDynamicSession.Start(pos, -1f);
-                foreach (var sp in startPoints)
-                {
-                    _mouseStrokeVisual.Add(sp);
-                }
-                _mouseStrokeVisual.Redraw();
+                _mouseStrokeVisual.ReplaceAndRedraw(startPoints);
 
                 inkCanvas.CaptureMouse();
                 e.Handled = true;
@@ -324,12 +319,11 @@ namespace Ink_Canvas
             try
             {
                 Point pos = e.GetPosition(inkCanvas);
-                var modeledPoints = _mouseDynamicSession.Move(pos, -1f);
-                foreach (var sp in modeledPoints)
+                var previewPoints = _mouseDynamicSession.MoveAndBuildPreview(pos, -1f);
+                if (previewPoints != null)
                 {
-                    _mouseStrokeVisual.Add(sp);
+                    _mouseStrokeVisual.ReplaceAndRedraw(previewPoints);
                 }
-                _mouseStrokeVisual.Redraw(_mouseDynamicSession.Predict());
                 e.Handled = true;
             }
             catch (Exception ex)
@@ -375,10 +369,10 @@ namespace Ink_Canvas
 
             try
             {
-                var tailPoints = session.End(endPos, -1f);
-                foreach (var sp in tailPoints)
+                var finalPoints = session.End(endPos, -1f);
+                if (finalPoints != null && finalPoints.Count > 0)
                 {
-                    strokeVisual.Add(sp);
+                    strokeVisual.ReplaceAndRedraw(finalPoints);
                 }
 
                 Stroke finalStroke = strokeVisual.Stroke;

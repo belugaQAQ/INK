@@ -9,12 +9,18 @@ namespace Ink_Canvas.Helpers
 {
     /// <summary>
     /// 精确外公切线胶囊（Tapered Capsule）变宽笔迹渲染器。
-    /// 相邻两采样圆 (P0, r0) -> (P1, r1) 之间按解析几何外公切线连接，并在节点处以圆平滑衔接：
-    /// 数学上保证在任意急转弯、发卡弯、回钩处均 100% 光滑相切，彻底杜绝法线翻转、尖刺和拧麻花，
-    /// 同时 100% 兼容 InkCanvas 的擦除、选中、变换与 TimeMachine 撤销重做。
+    /// - 节点处用顺时针圆平滑衔接，相邻两圆之间用外公切四边形连接；
+    /// - 四边形通过 2D 叉积强制统一为顺时针绕序（与圆同向），在 Nonzero 填充规则下 100% 实心无镂空、无拉链、无拐角尖刺；
+    /// - 100% 兼容 InkCanvas 的擦除、选中、变换与 TimeMachine 撤销重做。
     /// </summary>
     public class DynamicRibbonStroke : Stroke
     {
+        /// <summary>
+        /// PressureFactor 到半径倍率的换算系数：
+        /// DynamicStrokeHelper 将相对倍率 scale (0.08 ~ 1.20) 编码为 PressureFactor = scale / PressureToScaleFactor。
+        /// </summary>
+        public const double PressureToScaleFactor = 1.5;
+
         private StreamGeometry _cachedGeometry;
         private int _cachedPointCount = -1;
         private double _cachedWidth = -1;
@@ -103,20 +109,17 @@ namespace Ink_Canvas.Helpers
 
         private static double ComputeRadius(double baseDiameter, float pressure)
         {
-            // pressure = 0.5 -> 1.0x 设定笔宽；克制的钢笔粗细区间（约 0.42x ~ 1.38x）
-            double p = Math.Max(0.05, Math.Min(1.0, pressure));
-            double scale = 0.36 + 1.28 * p;
-            return Math.Max(0.45, baseDiameter * 0.5 * scale);
+            double scale = Math.Max(0.08, Math.Min(1.5, pressure * PressureToScaleFactor));
+            return Math.Max(0.4, baseDiameter * 0.5 * scale);
         }
 
         /// <summary>
-        /// 用精确外公切线胶囊（Tapered Capsule）构造零自交、零拐角尖刺的平滑抗锯齿 StreamGeometry。
+        /// 用同向绕序的精确外公切线胶囊构造 100% 实心、零镂空、零拐角尖刺的抗锯齿 StreamGeometry。
         /// </summary>
         public static StreamGeometry BuildRibbonGeometry(IList<StylusPoint> rawPoints, double baseDiameter)
         {
             if (rawPoints == null || rawPoints.Count == 0) return null;
 
-            // 1. 过滤极近重叠点（< 0.35px），保持首尾点完整
             var pts = new List<Point>(rawPoints.Count);
             var radii = new List<double>(rawPoints.Count);
 
@@ -124,7 +127,7 @@ namespace Ink_Canvas.Helpers
             pts.Add(prev);
             radii.Add(ComputeRadius(baseDiameter, rawPoints[0].PressureFactor));
 
-            const double minDistSq = 0.35 * 0.35;
+            const double minDistSq = 0.25 * 0.25;
             for (int i = 1; i < rawPoints.Count; i++)
             {
                 Point cur = new Point(rawPoints[i].X, rawPoints[i].Y);
@@ -152,12 +155,11 @@ namespace Ink_Canvas.Helpers
             {
                 if (n == 1)
                 {
-                    DrawCircle(ctx, pts[0], radii[0]);
+                    DrawCircleCW(ctx, pts[0], radii[0]);
                 }
                 else
                 {
-                    // 起点圆帽
-                    DrawCircle(ctx, pts[0], radii[0]);
+                    DrawCircleCW(ctx, pts[0], radii[0]);
 
                     for (int i = 0; i < n - 1; i++)
                     {
@@ -171,16 +173,13 @@ namespace Ink_Canvas.Helpers
                         double d = Math.Sqrt(dx * dx + dy * dy);
                         double dr = r0 - r1;
 
-                        // 始终补上端点圆关节，保证任意角度拐弯 100% 圆润无缺口无尖刺
-                        DrawCircle(ctx, p1, r1);
+                        DrawCircleCW(ctx, p1, r1);
 
                         if (d <= Math.Abs(dr) + 1e-5)
                         {
-                            // 一个圆完全包含另一个圆，无需外公切四边形
                             continue;
                         }
 
-                        // 外公切线解析解：cos(alpha) = (r0 - r1) / d, sin(alpha) = sqrt(1 - cos^2)
                         double ux = dx / d;
                         double uy = dy / d;
                         double nx = -uy;
@@ -189,7 +188,6 @@ namespace Ink_Canvas.Helpers
                         double cosA = dr / d;
                         double sinA = Math.Sqrt(Math.Max(0.0, 1.0 - cosA * cosA));
 
-                        // 左侧与右侧外公切法向量
                         double lvx = ux * cosA + nx * sinA;
                         double lvy = uy * cosA + ny * sinA;
                         double rvx = ux * cosA - nx * sinA;
@@ -200,10 +198,23 @@ namespace Ink_Canvas.Helpers
                         Point bR = new Point(p1.X + r1 * rvx, p1.Y + r1 * rvy);
                         Point aR = new Point(p0.X + r0 * rvx, p0.Y + r0 * rvy);
 
-                        ctx.BeginFigure(aL, true, true);
-                        ctx.LineTo(bL, false, false);
-                        ctx.LineTo(bR, false, false);
-                        ctx.LineTo(aR, false, false);
+                        // 在 WPF 屏幕坐标（Y 向下）中，顺时针绕序满足 2D 叉积 (p1-p0) x (p2-p0) > 0。
+                        // 强制与 DrawCircleCW 保持同向（正绕数），杜绝 Nonzero 填充正负抵消镂空！
+                        double cross = (bL.X - aL.X) * (bR.Y - aL.Y) - (bL.Y - aL.Y) * (bR.X - aL.X);
+                        if (cross >= 0)
+                        {
+                            ctx.BeginFigure(aL, true, true);
+                            ctx.LineTo(bL, false, false);
+                            ctx.LineTo(bR, false, false);
+                            ctx.LineTo(aR, false, false);
+                        }
+                        else
+                        {
+                            ctx.BeginFigure(aL, true, true);
+                            ctx.LineTo(aR, false, false);
+                            ctx.LineTo(bR, false, false);
+                            ctx.LineTo(bL, false, false);
+                        }
                     }
                 }
             }
@@ -212,7 +223,7 @@ namespace Ink_Canvas.Helpers
             return geo;
         }
 
-        private static void DrawCircle(StreamGeometryContext ctx, Point c, double r)
+        private static void DrawCircleCW(StreamGeometryContext ctx, Point c, double r)
         {
             Size s = new Size(r, r);
             ctx.BeginFigure(new Point(c.X - r, c.Y), true, true);

@@ -454,9 +454,10 @@ namespace Ink_Canvas
                                 break;
                             }
 
+                            double baseDia = (e.Stroke.DrawingAttributes.Width + e.Stroke.DrawingAttributes.Height) * 0.5;
                             StylusPointCollection finalPoints = (_dynamicStrokePlugIn != null && _dynamicStrokePlugIn.ConsumeCompletedRealtimeStroke())
-                                ? e.Stroke.StylusPoints
-                                : DynamicStrokeHelper.ModelCompletedStroke(e.Stroke.StylusPoints);
+                                ? DynamicStrokeHelper.ModelCompletedStroke(e.Stroke.StylusPoints, baseDia)
+                                : DynamicStrokeHelper.ModelCompletedStroke(e.Stroke.StylusPoints, baseDia);
 
                             if (finalPoints != null && finalPoints.Count > 0)
                             {

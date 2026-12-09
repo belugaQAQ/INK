@@ -78,6 +78,39 @@ namespace Ink_Canvas.Helpers
         }
 
         /// <summary>
+        ///     直接用完整的动态笔锋点集刷新实时预览（零相位双向笔锋）
+        /// </summary>
+        public void ReplaceAndRedraw(StylusPointCollection points)
+        {
+            if (points == null || points.Count == 0) return;
+            try
+            {
+                if (_useRibbonRenderer && !_drawingAttributes.IsHighlighter)
+                {
+                    if (Stroke is DynamicRibbonStroke ribbon)
+                    {
+                        ribbon.StylusPoints = points;
+                        ribbon.InvalidateGeometryCache();
+                    }
+                    else
+                    {
+                        Stroke = new DynamicRibbonStroke(points, _drawingAttributes);
+                    }
+                }
+                else
+                {
+                    Stroke = new Stroke(points) { DrawingAttributes = _drawingAttributes };
+                }
+
+                using (var dc = RenderOpen())
+                {
+                    Stroke.Draw(dc);
+                }
+            }
+            catch { }
+        }
+
+        /// <summary>
         ///     重新画出笔迹
         /// </summary>
         public void Redraw()

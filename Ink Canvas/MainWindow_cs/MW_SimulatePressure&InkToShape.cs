@@ -445,25 +445,37 @@ namespace Ink_Canvas
 
                         }
                         break;
-                    case 3: // 动态笔锋（基于 InkStrokeModeler 物理建模）
+                    case 3: // 动态笔锋（基于 InkStrokeModeler 物理建模 + DynamicRibbonStroke 矢量丝带）
                         try
                         {
                             if (e.Stroke.ContainsPropertyData(DynamicStrokeHelper.ModeledPropertyGuid))
                             {
-                                // 已在多点触控实时路径中建模完成，不重复处理
+                                // 已在实时路径中建模为 DynamicRibbonStroke，不重复处理
                                 break;
                             }
-                            if (_dynamicStrokePlugIn != null && _dynamicStrokePlugIn.ConsumeCompletedRealtimeStroke())
+
+                            StylusPointCollection finalPoints = (_dynamicStrokePlugIn != null && _dynamicStrokePlugIn.ConsumeCompletedRealtimeStroke())
+                                ? e.Stroke.StylusPoints
+                                : DynamicStrokeHelper.ModelCompletedStroke(e.Stroke.StylusPoints);
+
+                            if (finalPoints != null && finalPoints.Count > 0)
                             {
-                                // 已在 DynamicStrokePlugIn 实时管线中建模完成，仅打标防重复
-                                e.Stroke.AddPropertyData(DynamicStrokeHelper.ModeledPropertyGuid, true);
-                                break;
-                            }
-                            var modeledPoints = DynamicStrokeHelper.ModelCompletedStroke(e.Stroke.StylusPoints);
-                            if (modeledPoints != null && modeledPoints.Count > 0)
-                            {
-                                e.Stroke.StylusPoints = modeledPoints;
-                                e.Stroke.AddPropertyData(DynamicStrokeHelper.ModeledPropertyGuid, true);
+                                if (e.Stroke is DynamicRibbonStroke)
+                                {
+                                    e.Stroke.StylusPoints = finalPoints;
+                                    e.Stroke.AddPropertyData(DynamicStrokeHelper.ModeledPropertyGuid, true);
+                                }
+                                else
+                                {
+                                    // 将原生 Stroke 升级为 DynamicRibbonStroke，获得抗锯齿贝塞尔变宽丝带渲染
+                                    var ribbonStroke = new DynamicRibbonStroke(finalPoints.Clone(), e.Stroke.DrawingAttributes.Clone());
+                                    ribbonStroke.AddPropertyData(DynamicStrokeHelper.ModeledPropertyGuid, true);
+                                    int idx = inkCanvas.Strokes.IndexOf(e.Stroke);
+                                    if (idx >= 0)
+                                    {
+                                        inkCanvas.Strokes[idx] = ribbonStroke;
+                                    }
+                                }
                             }
                         }
                         catch (Exception ex)

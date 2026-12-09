@@ -224,8 +224,8 @@ namespace Ink_Canvas
                 return visual;
             }
 
-            var strokeVisual = new StrokeVisual(inkCanvas.DefaultDrawingAttributes.Clone());
-            StrokeVisualList[id] = strokeVisual;
+            bool useRibbon = Settings.Canvas.InkStyle == 3 && inkColor <= 100;
+            var strokeVisual = new StrokeVisual(inkCanvas.DefaultDrawingAttributes.Clone(), useRibbon);
             StrokeVisualList[id] = strokeVisual;
             var visualCanvas = new VisualCanvas(strokeVisual);
             VisualCanvasList[id] = visualCanvas;
@@ -290,7 +290,7 @@ namespace Ink_Canvas
 
                 Point pos = e.GetPosition(inkCanvas);
                 _mouseDynamicSession = new DynamicStrokeSession();
-                _mouseStrokeVisual = new StrokeVisual(inkCanvas.DefaultDrawingAttributes.Clone());
+                _mouseStrokeVisual = new StrokeVisual(inkCanvas.DefaultDrawingAttributes.Clone(), useRibbonRenderer: true);
                 _mouseVisualCanvas = new VisualCanvas(_mouseStrokeVisual);
                 inkCanvas.Children.Add(_mouseVisualCanvas);
 

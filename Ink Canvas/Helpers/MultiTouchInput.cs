@@ -46,9 +46,11 @@ namespace Ink_Canvas.Helpers
         ///     创建显示笔迹的类
         /// </summary>
         /// <param name="drawingAttributes"></param>
-        public StrokeVisual(DrawingAttributes drawingAttributes)
+        /// <param name="useRibbonRenderer">是否使用高质量矢量变宽丝带渲染（动态笔锋模式）</param>
+        public StrokeVisual(DrawingAttributes drawingAttributes, bool useRibbonRenderer = false)
         {
             _drawingAttributes = drawingAttributes;
+            _useRibbonRenderer = useRibbonRenderer;
         }
 
         /// <summary>
@@ -65,7 +67,9 @@ namespace Ink_Canvas.Helpers
             if (Stroke == null)
             {
                 var collection = new StylusPointCollection { point };
-                Stroke = new Stroke(collection) { DrawingAttributes = _drawingAttributes };
+                Stroke = _useRibbonRenderer
+                    ? (Stroke)new DynamicRibbonStroke(collection, _drawingAttributes)
+                    : new Stroke(collection) { DrawingAttributes = _drawingAttributes };
             }
             else
             {
@@ -100,6 +104,23 @@ namespace Ink_Canvas.Helpers
             }
             try
             {
+                if (_useRibbonRenderer && !_drawingAttributes.IsHighlighter)
+                {
+                    var combined = new System.Collections.Generic.List<StylusPoint>(Stroke.StylusPoints.Count + predictedTail.Count);
+                    foreach (var sp in Stroke.StylusPoints) combined.Add(sp);
+                    for (int i = 0; i < predictedTail.Count; i++) combined.Add(predictedTail[i]);
+
+                    double baseDiameter = Math.Max(1.0, (_drawingAttributes.Width + _drawingAttributes.Height) * 0.5);
+                    var geo = DynamicRibbonStroke.BuildRibbonGeometry(combined, baseDiameter);
+                    var brush = new SolidColorBrush(_drawingAttributes.Color);
+                    if (brush.CanFreeze) brush.Freeze();
+                    using (var dc = RenderOpen())
+                    {
+                        if (geo != null) dc.DrawGeometry(brush, null, geo);
+                    }
+                    return;
+                }
+
                 var tailPoints = new StylusPointCollection(predictedTail.Count + 1);
                 tailPoints.Add(Stroke.StylusPoints[Stroke.StylusPoints.Count - 1]);
                 for (int i = 0; i < predictedTail.Count; i++)
@@ -117,6 +138,7 @@ namespace Ink_Canvas.Helpers
         }
 
         private readonly DrawingAttributes _drawingAttributes;
+        private readonly bool _useRibbonRenderer;
 
         public static implicit operator Stroke(StrokeVisual v)
         {

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- netstandard2.0 可被 net472 (ICA) 以及 .NET 6+ 直接引用 -->
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <RootNamespace>InkStrokeModeler</RootNamespace>
+    <AssemblyName>InkStrokeModeler</AssemblyName>
+    <Version>1.0.0</Version>
+    <Description>C# port of Google's ink-stroke-modeler (Apache-2.0): spring-based stroke smoothing, wobble smoothing, stylus state modeling and Kalman prediction.</Description>
+    <Copyright>Copyright 2022 Google LLC (original C++); C# port 2026</Copyright>
+    <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
+  </PropertyGroup>
+
+</Project>

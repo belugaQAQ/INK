@@ -8,9 +8,9 @@ using System.Windows.Media;
 namespace Ink_Canvas.Helpers
 {
     /// <summary>
-    /// 矢量变宽丝带笔迹（Variable-Width Ribbon Stroke）。
-    /// 替代 WPF 原生粗糙的圆盘堆叠渲染，通过法线轮廓 + 二次贝塞尔中点平滑 + 圆帽填充
-    /// 构造 C1 连续的抗锯齿 StreamGeometry，支持极高自由度的动态笔锋粗细变化，
+    /// 精确外公切线胶囊（Tapered Capsule）变宽笔迹渲染器。
+    /// 相邻两采样圆 (P0, r0) -> (P1, r1) 之间按解析几何外公切线连接，并在节点处以圆平滑衔接：
+    /// 数学上保证在任意急转弯、发卡弯、回钩处均 100% 光滑相切，彻底杜绝法线翻转、尖刺和拧麻花，
     /// 同时 100% 兼容 InkCanvas 的擦除、选中、变换与 TimeMachine 撤销重做。
     /// </summary>
     public class DynamicRibbonStroke : Stroke
@@ -103,20 +103,20 @@ namespace Ink_Canvas.Helpers
 
         private static double ComputeRadius(double baseDiameter, float pressure)
         {
-            // pressure in [0.05, 1.0] -> 直径在 0.22x ~ 1.75x 之间平滑变化
+            // pressure = 0.5 -> 1.0x 设定笔宽；克制的钢笔粗细区间（约 0.42x ~ 1.38x）
             double p = Math.Max(0.05, Math.Min(1.0, pressure));
-            double scale = 0.16 + 1.58 * p;
-            return Math.Max(0.35, baseDiameter * 0.5 * scale);
+            double scale = 0.36 + 1.28 * p;
+            return Math.Max(0.45, baseDiameter * 0.5 * scale);
         }
 
         /// <summary>
-        /// 构造平滑变宽丝带轮廓（左右轮廓均采用二次贝塞尔中点曲线，两端圆帽闭合）。
+        /// 用精确外公切线胶囊（Tapered Capsule）构造零自交、零拐角尖刺的平滑抗锯齿 StreamGeometry。
         /// </summary>
         public static StreamGeometry BuildRibbonGeometry(IList<StylusPoint> rawPoints, double baseDiameter)
         {
             if (rawPoints == null || rawPoints.Count == 0) return null;
 
-            // 1. 过滤极近重叠点，避免切线退化/法线翻转
+            // 1. 过滤极近重叠点（< 0.35px），保持首尾点完整
             var pts = new List<Point>(rawPoints.Count);
             var radii = new List<double>(rawPoints.Count);
 
@@ -124,7 +124,7 @@ namespace Ink_Canvas.Helpers
             pts.Add(prev);
             radii.Add(ComputeRadius(baseDiameter, rawPoints[0].PressureFactor));
 
-            const double minDistSq = 0.25 * 0.25;
+            const double minDistSq = 0.35 * 0.35;
             for (int i = 1; i < rawPoints.Count; i++)
             {
                 Point cur = new Point(rawPoints[i].X, rawPoints[i].Y);
@@ -147,119 +147,77 @@ namespace Ink_Canvas.Helpers
             }
 
             int n = pts.Count;
-            if (n == 1)
-            {
-                var dotGeo = new StreamGeometry();
-                using (var ctx = dotGeo.Open())
-                {
-                    double r = radii[0];
-                    Point c = pts[0];
-                    ctx.BeginFigure(new Point(c.X - r, c.Y), true, true);
-                    ctx.ArcTo(new Point(c.X + r, c.Y), new Size(r, r), 0, false, SweepDirection.Clockwise, true, false);
-                    ctx.ArcTo(new Point(c.X - r, c.Y), new Size(r, r), 0, false, SweepDirection.Clockwise, true, false);
-                }
-                dotGeo.Freeze();
-                return dotGeo;
-            }
-
-            // 2. 计算平滑法线并生成左、右轮廓点
-            var left = new Point[n];
-            var right = new Point[n];
-            Vector lastNormal = new Vector(0, 1);
-
-            for (int i = 0; i < n; i++)
-            {
-                Vector tangent;
-                if (i == 0)
-                {
-                    tangent = pts[1] - pts[0];
-                }
-                else if (i == n - 1)
-                {
-                    tangent = pts[n - 1] - pts[n - 2];
-                }
-                else
-                {
-                    Vector t1 = pts[i] - pts[i - 1];
-                    Vector t2 = pts[i + 1] - pts[i];
-                    double l1 = t1.Length;
-                    double l2 = t2.Length;
-                    if (l1 > 1e-5) t1 /= l1;
-                    if (l2 > 1e-5) t2 /= l2;
-                    tangent = t1 + t2;
-                    if (tangent.LengthSquared < 1e-6)
-                    {
-                        tangent = l2 > 1e-5 ? t2 : t1;
-                    }
-                }
-
-                double len = tangent.Length;
-                Vector normal;
-                if (len > 1e-5)
-                {
-                    normal = new Vector(-tangent.Y / len, tangent.X / len);
-                    lastNormal = normal;
-                }
-                else
-                {
-                    normal = lastNormal;
-                }
-
-                double r = radii[i];
-                left[i] = new Point(pts[i].X + normal.X * r, pts[i].Y + normal.Y * r);
-                right[i] = new Point(pts[i].X - normal.X * r, pts[i].Y - normal.Y * r);
-            }
-
-            // 3. 用二次贝塞尔中点曲线拼接左右轮廓 + 起终点半圆帽
             var geo = new StreamGeometry { FillRule = FillRule.Nonzero };
             using (var ctx = geo.Open())
             {
-                ctx.BeginFigure(left[0], true, true);
-
-                // 左轮廓（0 -> n-1）
-                if (n == 2)
+                if (n == 1)
                 {
-                    ctx.LineTo(left[1], true, false);
+                    DrawCircle(ctx, pts[0], radii[0]);
                 }
                 else
                 {
-                    for (int i = 1; i < n - 1; i++)
+                    // 起点圆帽
+                    DrawCircle(ctx, pts[0], radii[0]);
+
+                    for (int i = 0; i < n - 1; i++)
                     {
-                        Point mid = MidPoint(left[i], left[i + 1]);
-                        ctx.QuadraticBezierTo(left[i], mid, true, false);
+                        Point p0 = pts[i];
+                        Point p1 = pts[i + 1];
+                        double r0 = radii[i];
+                        double r1 = radii[i + 1];
+
+                        double dx = p1.X - p0.X;
+                        double dy = p1.Y - p0.Y;
+                        double d = Math.Sqrt(dx * dx + dy * dy);
+                        double dr = r0 - r1;
+
+                        // 始终补上端点圆关节，保证任意角度拐弯 100% 圆润无缺口无尖刺
+                        DrawCircle(ctx, p1, r1);
+
+                        if (d <= Math.Abs(dr) + 1e-5)
+                        {
+                            // 一个圆完全包含另一个圆，无需外公切四边形
+                            continue;
+                        }
+
+                        // 外公切线解析解：cos(alpha) = (r0 - r1) / d, sin(alpha) = sqrt(1 - cos^2)
+                        double ux = dx / d;
+                        double uy = dy / d;
+                        double nx = -uy;
+                        double ny = ux;
+
+                        double cosA = dr / d;
+                        double sinA = Math.Sqrt(Math.Max(0.0, 1.0 - cosA * cosA));
+
+                        // 左侧与右侧外公切法向量
+                        double lvx = ux * cosA + nx * sinA;
+                        double lvy = uy * cosA + ny * sinA;
+                        double rvx = ux * cosA - nx * sinA;
+                        double rvy = uy * cosA - ny * sinA;
+
+                        Point aL = new Point(p0.X + r0 * lvx, p0.Y + r0 * lvy);
+                        Point bL = new Point(p1.X + r1 * lvx, p1.Y + r1 * lvy);
+                        Point bR = new Point(p1.X + r1 * rvx, p1.Y + r1 * rvy);
+                        Point aR = new Point(p0.X + r0 * rvx, p0.Y + r0 * rvy);
+
+                        ctx.BeginFigure(aL, true, true);
+                        ctx.LineTo(bL, false, false);
+                        ctx.LineTo(bR, false, false);
+                        ctx.LineTo(aR, false, false);
                     }
-                    ctx.LineTo(left[n - 1], true, false);
                 }
-
-                // 末端圆帽（left[n-1] -> right[n-1]）
-                double endR = radii[n - 1];
-                ctx.ArcTo(right[n - 1], new Size(endR, endR), 0, false, SweepDirection.Clockwise, true, false);
-
-                // 右轮廓（n-1 -> 0）
-                if (n == 2)
-                {
-                    ctx.LineTo(right[0], true, false);
-                }
-                else
-                {
-                    for (int i = n - 2; i >= 1; i--)
-                    {
-                        Point mid = MidPoint(right[i], right[i - 1]);
-                        ctx.QuadraticBezierTo(right[i], mid, true, false);
-                    }
-                    ctx.LineTo(right[0], true, false);
-                }
-
-                // 起点圆帽（right[0] -> left[0]）
-                double startR = radii[0];
-                ctx.ArcTo(left[0], new Size(startR, startR), 0, false, SweepDirection.Clockwise, true, false);
             }
 
             geo.Freeze();
             return geo;
         }
 
-        private static Point MidPoint(Point a, Point b) =>
-            new Point((a.X + b.X) * 0.5, (a.Y + b.Y) * 0.5);
+        private static void DrawCircle(StreamGeometryContext ctx, Point c, double r)
+        {
+            Size s = new Size(r, r);
+            ctx.BeginFigure(new Point(c.X - r, c.Y), true, true);
+            ctx.ArcTo(new Point(c.X + r, c.Y), s, 0, false, SweepDirection.Clockwise, false, false);
+            ctx.ArcTo(new Point(c.X - r, c.Y), s, 0, false, SweepDirection.Clockwise, false, false);
+        }
     }
 }

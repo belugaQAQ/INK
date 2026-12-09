@@ -33,15 +33,15 @@ namespace Ink_Canvas.Helpers
                 WobbleSmoother = new WobbleSmootherParams
                 {
                     IsEnabled = true,
-                    Timeout = new ModelDuration(0.045),
-                    SpeedFloor = 100f,
-                    SpeedCeiling = 380f,
+                    Timeout = new ModelDuration(0.035),
+                    SpeedFloor = 80f,
+                    SpeedCeiling = 260f,
                 },
                 PositionModeler = new PositionModelerParams
                 {
-                    // 略高于默认的质量常数配合临界阻尼：对 60~125Hz 鼠标与 120~240Hz 触控屏都极度顺滑且跟手
-                    SpringMassConstant = 1.0f / 2200f,
-                    DragConstant = 68f,
+                    // 严格微过阻尼（omega_n = 45, zeta = 1.05）：数学上保证零过冲、零振荡，弯道极其顺滑跟手
+                    SpringMassConstant = 1.0f / 2025f,
+                    DragConstant = 94.5f,
                     LoopContractionMitigation = new PositionModelerParams.LoopContractionMitigationParameters
                     {
                         IsEnabled = false,
@@ -49,12 +49,12 @@ namespace Ink_Canvas.Helpers
                 },
                 Sampling = new SamplingParams
                 {
-                    MinOutputRate = 240.0,
-                    EndOfStrokeStoppingDistance = 0.35f,
-                    EndOfStrokeMaxIterations = 24,
+                    MinOutputRate = 200.0,
+                    EndOfStrokeStoppingDistance = 0.4f,
+                    EndOfStrokeMaxIterations = 16,
                     MaxOutputsPerCall = 10000,
-                    // 弯道每步最大转角 ~3.4°，自动在拐弯处加密采样
-                    MaxEstimatedAngleToTraversePerInput = 0.06,
+                    // 弯道每步最大转角 ~2.8°，自动在拐弯处加密采样
+                    MaxEstimatedAngleToTraversePerInput = 0.05,
                 },
                 StylusStateModeler = new StylusStateModelerParams
                 {
@@ -71,15 +71,15 @@ namespace Ink_Canvas.Helpers
         }
 
         /// <summary>
-        /// 将平滑后的物理速度（px/s）映射为自然书写动态压感 [0.16, 0.82]：
-        /// 慢写顿笔更厚重，快扫行笔收细出锋。
+        /// 将平滑后的物理速度（px/s）映射为克制自然的钢笔动态压感 [0.30, 0.70]：
+        /// 慢写顿笔微粗饱满，快扫行笔收细利落（绝不成细针）。
         /// </summary>
         public static float SpeedToPressure(float speedPxPerSec)
         {
-            const float slowSpeed = 90f;
-            const float fastSpeed = 1800f;
-            const float maxPressure = 0.82f;
-            const float minPressure = 0.16f;
+            const float slowSpeed = 120f;
+            const float fastSpeed = 2200f;
+            const float maxPressure = 0.70f;
+            const float minPressure = 0.30f;
 
             if (float.IsNaN(speedPxPerSec) || speedPxPerSec <= slowSpeed)
             {
@@ -91,7 +91,6 @@ namespace Ink_Canvas.Helpers
             }
 
             float t = (speedPxPerSec - slowSpeed) / (fastSpeed - slowSpeed);
-            // Smoothstep + 轻微幂曲线，中速书写过渡更自然
             float smooth = t * t * (3f - 2f * t);
             return maxPressure + (minPressure - maxPressure) * smooth;
         }
@@ -154,10 +153,10 @@ namespace Ink_Canvas.Helpers
             double totalLen = arcLen[total - 1];
 
             var output = new StylusPointCollection(total);
-            float smoothedSpeed = 250f;
-            float currentPressure = 0.35f;
-            const double startTaperLen = 14.0;
-            double endTaperLen = Math.Min(32.0, totalLen * 0.25);
+            float smoothedSpeed = 350f;
+            float currentPressure = 0.45f;
+            const double startTaperLen = 10.0;
+            double endTaperLen = Math.Min(18.0, totalLen * 0.15);
 
             for (int i = 0; i < total; i++)
             {
@@ -165,19 +164,17 @@ namespace Ink_Canvas.Helpers
                 double ds = i > 0 ? (arcLen[i] - arcLen[i - 1]) : 0.0;
 
                 float speed = r.Velocity.Magnitude;
-                smoothedSpeed = smoothedSpeed + (speed - smoothedSpeed) * 0.22f;
+                smoothedSpeed = smoothedSpeed + (speed - smoothedSpeed) * 0.18f;
                 float target = SpeedToPressure(smoothedSpeed);
 
-                // 起笔按弧长平滑顿入
                 if (arcLen[i] < startTaperLen)
                 {
                     float k = (float)(arcLen[i] / startTaperLen);
                     float smoothK = k * k * (3f - 2f * k);
-                    target = 0.28f + (target - 0.28f) * smoothK;
+                    target = 0.36f + (target - 0.36f) * smoothK;
                 }
 
-                // 弧长变化率限幅（Slew-Rate Limiting），杜绝鼓包和串珠
-                float maxDelta = (float)Math.Max(0.015, ds * 0.012);
+                float maxDelta = (float)Math.Max(0.010, ds * 0.008);
                 float delta = target - currentPressure;
                 if (delta > maxDelta) delta = maxDelta;
                 else if (delta < -maxDelta) delta = -maxDelta;
@@ -185,13 +182,12 @@ namespace Ink_Canvas.Helpers
 
                 float finalPressure = currentPressure;
 
-                // 收笔按末端弧长自然出锋
                 double remain = totalLen - arcLen[i];
                 if (endTaperLen > 1.0 && remain < endTaperLen)
                 {
                     float ratio = (float)(remain / endTaperLen);
                     float smoothRatio = ratio * ratio * (3f - 2f * ratio);
-                    finalPressure = 0.06f + (finalPressure - 0.06f) * smoothRatio;
+                    finalPressure = 0.18f + (finalPressure - 0.18f) * smoothRatio;
                 }
 
                 output.Add(new StylusPoint(r.Position.X, r.Position.Y, ClampPressure(finalPressure)));
@@ -379,7 +375,7 @@ namespace Ink_Canvas.Helpers
                 else
                 {
                     float speed = r.Velocity.Magnitude;
-                    localSpeed = localSpeed + (speed - localSpeed) * 0.22f;
+                    localSpeed = localSpeed + (speed - localSpeed) * 0.18f;
                     float target = DynamicStrokeHelper.SpeedToPressure(localSpeed);
 
                     // 起笔按弧长平滑入锋
@@ -387,11 +383,11 @@ namespace Ink_Canvas.Helpers
                     {
                         float k = (float)(localArc / StartTaperArcLen);
                         float smoothK = k * k * (3f - 2f * k);
-                        target = 0.28f + (target - 0.28f) * smoothK;
+                        target = 0.36f + (target - 0.36f) * smoothK;
                     }
 
                     // 按弧长限幅，彻底杜绝鼓包/串珠
-                    float maxDelta = (float)Math.Max(0.012, ds * 0.011);
+                    float maxDelta = (float)Math.Max(0.010, ds * 0.008);
                     float delta = target - localPressure;
                     if (delta > maxDelta) delta = maxDelta;
                     else if (delta < -maxDelta) delta = -maxDelta;
@@ -399,14 +395,14 @@ namespace Ink_Canvas.Helpers
 
                     finalPressure = localPressure;
 
-                    // 收笔/预测追尾按弧长平滑收尖
+                    // 收笔/预测追尾按弧长利落收尖（不拉细针）
                     if (isUp && count > 1)
                     {
                         float remainRatio = segmentTotalArc > 1e-3
                             ? (float)Math.Max(0.0, 1.0 - segmentTravelled / segmentTotalArc)
                             : (float)(count - 1 - i) / (count - 1);
                         float smoothRatio = remainRatio * remainRatio * (3f - 2f * remainRatio);
-                        finalPressure = 0.06f + (finalPressure - 0.06f) * smoothRatio;
+                        finalPressure = 0.18f + (finalPressure - 0.18f) * smoothRatio;
                     }
                 }
 

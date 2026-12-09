@@ -112,7 +112,7 @@ namespace Ink_Canvas
                 if (_dynamicStrokePlugIn == null)
                 {
                     _dynamicStrokePlugIn = new DynamicStrokePlugIn(
-                        () => Settings.Canvas.InkStyle == 3 && inkColor <= 100 && drawingShapeMode == 0 && !isInMultiTouchMode && !forceEraser);
+                        () => Settings.Canvas.InkStyle == 3 && inkColor <= 100 && drawingShapeMode == 0 && !forceEraser);
                     inkCanvas.AttachDynamicStrokePlugIn(_dynamicStrokePlugIn);
                 }
 

@@ -257,6 +257,168 @@ namespace Ink_Canvas
         private Dictionary<int, VisualCanvas> VisualCanvasList { get; } = new Dictionary<int, VisualCanvas>();
         private Dictionary<int, DynamicStrokeSession> DynamicStrokeSessionList { get; } = new Dictionary<int, DynamicStrokeSession>();
 
+        #region Mouse Realtime Dynamic Stroke
+
+        private DynamicStrokeSession _mouseDynamicSession;
+        private StrokeVisual _mouseStrokeVisual;
+        private VisualCanvas _mouseVisualCanvas;
+
+        private bool ShouldHandleMouseRealtimeDynamicStroke(MouseEventArgs e)
+        {
+            return e.StylusDevice == null
+                && Settings.Canvas.InkStyle == 3
+                && inkColor <= 100
+                && drawingShapeMode == 0
+                && !forceEraser
+                && inkCanvas.EditingMode == InkCanvasEditingMode.Ink;
+        }
+
+        private void inkCanvas_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            if (!ShouldHandleMouseRealtimeDynamicStroke(e)) return;
+
+            try
+            {
+                if (!isHidingSubPanelsWhenInking)
+                {
+                    isHidingSubPanelsWhenInking = true;
+                    HideSubPanels();
+                }
+
+                // 若上次异常未清理，先兜底清理
+                CleanupMouseDynamicPreview();
+
+                Point pos = e.GetPosition(inkCanvas);
+                _mouseDynamicSession = new DynamicStrokeSession();
+                _mouseStrokeVisual = new StrokeVisual(inkCanvas.DefaultDrawingAttributes.Clone());
+                _mouseVisualCanvas = new VisualCanvas(_mouseStrokeVisual);
+                inkCanvas.Children.Add(_mouseVisualCanvas);
+
+                var startPoints = _mouseDynamicSession.Start(pos, -1f);
+                foreach (var sp in startPoints)
+                {
+                    _mouseStrokeVisual.Add(sp);
+                }
+                _mouseStrokeVisual.Redraw();
+
+                inkCanvas.CaptureMouse();
+                e.Handled = true;
+            }
+            catch (Exception ex)
+            {
+                CleanupMouseDynamicPreview();
+                LogHelper.WriteLogToFile("Mouse realtime dynamic stroke down error: " + ex.Message, LogHelper.LogType.Error);
+            }
+        }
+
+        private void inkCanvas_PreviewMouseMove(object sender, MouseEventArgs e)
+        {
+            if (_mouseDynamicSession == null || _mouseStrokeVisual == null) return;
+
+            if (e.LeftButton != MouseButtonState.Pressed)
+            {
+                FinishMouseRealtimeDynamicStroke(e.GetPosition(inkCanvas));
+                return;
+            }
+
+            try
+            {
+                Point pos = e.GetPosition(inkCanvas);
+                var modeledPoints = _mouseDynamicSession.Move(pos, -1f);
+                foreach (var sp in modeledPoints)
+                {
+                    _mouseStrokeVisual.Add(sp);
+                }
+                _mouseStrokeVisual.Redraw(_mouseDynamicSession.Predict());
+                e.Handled = true;
+            }
+            catch (Exception ex)
+            {
+                LogHelper.WriteLogToFile("Mouse realtime dynamic stroke move error: " + ex.Message, LogHelper.LogType.Error);
+            }
+        }
+
+        private void inkCanvas_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+        {
+            if (_mouseDynamicSession == null) return;
+
+            FinishMouseRealtimeDynamicStroke(e.GetPosition(inkCanvas));
+            e.Handled = true;
+        }
+
+        private void inkCanvas_LostMouseCapture(object sender, MouseEventArgs e)
+        {
+            if (_mouseDynamicSession == null) return;
+            FinishMouseRealtimeDynamicStroke(null);
+        }
+
+        private async void FinishMouseRealtimeDynamicStroke(Point? endPos)
+        {
+            var session = _mouseDynamicSession;
+            var strokeVisual = _mouseStrokeVisual;
+            var visualCanvas = _mouseVisualCanvas;
+
+            _mouseDynamicSession = null;
+            _mouseStrokeVisual = null;
+            _mouseVisualCanvas = null;
+
+            if (inkCanvas.IsMouseCaptured)
+            {
+                inkCanvas.ReleaseMouseCapture();
+            }
+
+            if (session == null || strokeVisual == null)
+            {
+                if (visualCanvas != null) inkCanvas.Children.Remove(visualCanvas);
+                return;
+            }
+
+            try
+            {
+                var tailPoints = session.End(endPos, -1f);
+                foreach (var sp in tailPoints)
+                {
+                    strokeVisual.Add(sp);
+                }
+
+                Stroke finalStroke = strokeVisual.Stroke;
+                if (finalStroke != null && finalStroke.StylusPoints.Count > 0)
+                {
+                    finalStroke.AddPropertyData(DynamicStrokeHelper.ModeledPropertyGuid, true);
+                    inkCanvas.Strokes.Add(finalStroke);
+                    await Task.Delay(5);
+                    if (visualCanvas != null) inkCanvas.Children.Remove(visualCanvas);
+                    inkCanvas_StrokeCollected(inkCanvas, new InkCanvasStrokeCollectedEventArgs(finalStroke));
+                }
+                else
+                {
+                    if (visualCanvas != null) inkCanvas.Children.Remove(visualCanvas);
+                }
+            }
+            catch (Exception ex)
+            {
+                if (visualCanvas != null) inkCanvas.Children.Remove(visualCanvas);
+                LogHelper.WriteLogToFile("Mouse realtime dynamic stroke up error: " + ex.Message, LogHelper.LogType.Error);
+            }
+        }
+
+        private void CleanupMouseDynamicPreview()
+        {
+            if (_mouseVisualCanvas != null)
+            {
+                inkCanvas.Children.Remove(_mouseVisualCanvas);
+            }
+            _mouseDynamicSession = null;
+            _mouseStrokeVisual = null;
+            _mouseVisualCanvas = null;
+            if (inkCanvas.IsMouseCaptured)
+            {
+                inkCanvas.ReleaseMouseCapture();
+            }
+        }
+
+        #endregion
+
         #endregion
 
         int lastTouchDownTime = 0, lastTouchUpTime = 0;

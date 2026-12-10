@@ -3,11 +3,13 @@ using ModelDuration = InkStrokeModeler.Duration;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Ink;
 using System.Windows.Input;
 using System.Windows.Input.StylusPlugIns;
+using System.Windows.Threading;
 
 namespace Ink_Canvas.Helpers
 {
@@ -567,6 +569,252 @@ namespace Ink_Canvas.Helpers
             if (replacement.Count > 0) rawStylusInput.SetStylusPoints(replacement);
         }
     }
+
+    /// <summary>
+    /// 自定义 InkCanvas.DynamicRenderer：在非多指书写模式（如白板模式）及主动笔下，
+    /// 拦截实时墨迹预览并直接使用 DynamicStrokeSession + DynamicRibbonStroke 渲染实时动态笔锋。
+    /// 当不满足动态笔锋条件（非动态笔锋模式、荧光笔、画图形、橡皮）时，回退到原生 DynamicRenderer。
+    /// </summary>
+    public sealed class DynamicRibbonRenderer : DynamicRenderer
+    {
+        private sealed class ActiveStrokeState
+        {
+            public DynamicStrokeSession Session;
+            public StylusPointCollection LatestPoints;
+            public bool UpdatePending;
+            public StrokeVisual Visual;
+            public VisualCanvas Canvas;
+            public bool Ended;
+        }
+
+        private readonly InkCanvas _inkCanvas;
+        private readonly Func<bool> _shouldModel;
+        private readonly object _syncLock = new object();
+        private readonly Dictionary<int, ActiveStrokeState> _activeStrokes = new Dictionary<int, ActiveStrokeState>();
+        private readonly Queue<StylusPointCollection> _completedPointsQueue = new Queue<StylusPointCollection>();
+
+        public DynamicRibbonRenderer(InkCanvas inkCanvas, Func<bool> shouldModel)
+        {
+            _inkCanvas = inkCanvas ?? throw new ArgumentNullException(nameof(inkCanvas));
+            _shouldModel = shouldModel ?? throw new ArgumentNullException(nameof(shouldModel));
+        }
+
+        public StylusPointCollection ConsumeCompletedPoints(Point? expectedStart = null)
+        {
+            lock (_syncLock)
+            {
+                while (_completedPointsQueue.Count > 0)
+                {
+                    var pts = _completedPointsQueue.Dequeue();
+                    if (pts == null || pts.Count == 0) continue;
+                    if (expectedStart.HasValue)
+                    {
+                        double dx = pts[0].X - expectedStart.Value.X;
+                        double dy = pts[0].Y - expectedStart.Value.Y;
+                        if (dx * dx + dy * dy > 100.0 * 100.0) continue;
+                    }
+                    return pts;
+                }
+                return null;
+            }
+        }
+
+        private bool ShouldModelSafely()
+        {
+            try { return _shouldModel(); }
+            catch { return false; }
+        }
+
+        protected override void OnStylusDown(RawStylusInput rawStylusInput)
+        {
+            if (!ShouldModelSafely())
+            {
+                base.OnStylusDown(rawStylusInput);
+                return;
+            }
+
+            try
+            {
+                var raw = rawStylusInput.GetStylusPoints();
+                if (raw == null || raw.Count == 0)
+                {
+                    base.OnStylusDown(rawStylusInput);
+                    return;
+                }
+
+                var da = DrawingAttributes;
+                double baseDia = da != null ? (da.Width + da.Height) * 0.5 : 2.5;
+                var session = new DynamicStrokeSession(baseDia);
+                var startPoints = session.Start(new Point(raw[0].X, raw[0].Y), raw[0].PressureFactor);
+
+                var state = new ActiveStrokeState
+                {
+                    Session = session,
+                    LatestPoints = startPoints,
+                    UpdatePending = true,
+                };
+
+                lock (_syncLock)
+                {
+                    _activeStrokes[rawStylusInput.StylusDeviceId] = state;
+                }
+
+                _inkCanvas.Dispatcher.BeginInvoke(DispatcherPriority.Render, new Action(() =>
+                {
+                    StylusPointCollection points;
+                    bool ended;
+                    lock (_syncLock)
+                    {
+                        points = state.LatestPoints;
+                        state.UpdatePending = false;
+                        ended = state.Ended;
+                    }
+                    if (ended) return;
+
+                    if (state.Visual == null)
+                    {
+                        state.Visual = new StrokeVisual(_inkCanvas.DefaultDrawingAttributes.Clone(), useRibbonRenderer: true);
+                        state.Canvas = new VisualCanvas(state.Visual);
+                        _inkCanvas.Children.Add(state.Canvas);
+                    }
+                    if (points != null && points.Count > 0)
+                    {
+                        state.Visual.ReplaceAndRedraw(points);
+                    }
+                }));
+            }
+            catch
+            {
+                base.OnStylusDown(rawStylusInput);
+            }
+        }
+
+        protected override void OnStylusMove(RawStylusInput rawStylusInput)
+        {
+            ActiveStrokeState state;
+            lock (_syncLock)
+            {
+                _activeStrokes.TryGetValue(rawStylusInput.StylusDeviceId, out state);
+            }
+
+            if (state == null)
+            {
+                base.OnStylusMove(rawStylusInput);
+                return;
+            }
+
+            try
+            {
+                var raw = rawStylusInput.GetStylusPoints();
+                if (raw == null || raw.Count == 0) return;
+
+                bool needDispatch = false;
+                lock (_syncLock)
+                {
+                    if (state.Ended) return;
+                    StylusPointCollection latestPreview = null;
+                    for (int i = 0; i < raw.Count; i++)
+                    {
+                        var pt = raw[i];
+                        var preview = state.Session.MoveAndBuildPreview(new Point(pt.X, pt.Y), pt.PressureFactor);
+                        if (preview != null) latestPreview = preview;
+                    }
+                    if (latestPreview != null)
+                    {
+                        state.LatestPoints = latestPreview;
+                        if (!state.UpdatePending)
+                        {
+                            state.UpdatePending = true;
+                            needDispatch = true;
+                        }
+                    }
+                }
+
+                if (needDispatch)
+                {
+                    _inkCanvas.Dispatcher.BeginInvoke(DispatcherPriority.Render, new Action(() =>
+                    {
+                        StylusPointCollection points;
+                        bool ended;
+                        lock (_syncLock)
+                        {
+                            points = state.LatestPoints;
+                            state.UpdatePending = false;
+                            ended = state.Ended;
+                        }
+                        if (ended || state.Visual == null || points == null || points.Count == 0) return;
+                        state.Visual.ReplaceAndRedraw(points);
+                    }));
+                }
+            }
+            catch { }
+        }
+
+        protected override void OnStylusUp(RawStylusInput rawStylusInput)
+        {
+            ActiveStrokeState state;
+            lock (_syncLock)
+            {
+                if (_activeStrokes.TryGetValue(rawStylusInput.StylusDeviceId, out state))
+                {
+                    _activeStrokes.Remove(rawStylusInput.StylusDeviceId);
+                }
+            }
+
+            if (state == null)
+            {
+                base.OnStylusUp(rawStylusInput);
+                return;
+            }
+
+            try
+            {
+                var raw = rawStylusInput.GetStylusPoints();
+                Point? endPos = (raw != null && raw.Count > 0)
+                    ? new Point(raw[raw.Count - 1].X, raw[raw.Count - 1].Y)
+                    : (Point?)null;
+                float endPressure = (raw != null && raw.Count > 0)
+                    ? raw[raw.Count - 1].PressureFactor
+                    : -1f;
+
+                lock (_syncLock)
+                {
+                    var finalPoints = state.Session.End(endPos, endPressure);
+                    if (finalPoints != null && finalPoints.Count > 0)
+                    {
+                        state.LatestPoints = finalPoints;
+                        if (_completedPointsQueue.Count >= 8) _completedPointsQueue.Dequeue();
+                        _completedPointsQueue.Enqueue(finalPoints.Clone());
+                    }
+                    state.Ended = true;
+                }
+
+                rawStylusInput.NotifyWhenProcessed(state);
+            }
+            catch { }
+        }
+
+        protected override async void OnStylusUpProcessed(object callbackData, bool targetVerified)
+        {
+            base.OnStylusUpProcessed(callbackData, targetVerified);
+            if (!(callbackData is ActiveStrokeState state)) return;
+
+            try
+            {
+                if (state.Visual != null && state.LatestPoints != null && state.LatestPoints.Count > 0)
+                {
+                    state.Visual.ReplaceAndRedraw(state.LatestPoints);
+                }
+
+                if (state.Canvas != null)
+                {
+                    await Task.Delay(10); // 等待 StrokeCollected 完成 DynamicRibbonStroke 替换，避免闪烁
+                    _inkCanvas.Children.Remove(state.Canvas);
+                }
+            }
+            catch { }
+        }
+    }
 }
 
 namespace Ink_Canvas
@@ -580,6 +828,12 @@ namespace Ink_Canvas
             {
                 StylusPlugIns.Insert(0, plugIn);
             }
+        }
+
+        public void SetDynamicRenderer(DynamicRenderer renderer)
+        {
+            if (renderer == null) return;
+            DynamicRenderer = renderer;
         }
     }
 }

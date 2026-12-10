@@ -455,9 +455,11 @@ namespace Ink_Canvas
                             }
 
                             double baseDia = (e.Stroke.DrawingAttributes.Width + e.Stroke.DrawingAttributes.Height) * 0.5;
-                            StylusPointCollection finalPoints = (_dynamicStrokePlugIn != null && _dynamicStrokePlugIn.ConsumeCompletedRealtimeStroke())
-                                ? DynamicStrokeHelper.ModelCompletedStroke(e.Stroke.StylusPoints, baseDia)
-                                : DynamicStrokeHelper.ModelCompletedStroke(e.Stroke.StylusPoints, baseDia);
+                            Point? expectedStart = e.Stroke.StylusPoints.Count > 0
+                                ? new Point(e.Stroke.StylusPoints[0].X, e.Stroke.StylusPoints[0].Y)
+                                : (Point?)null;
+                            StylusPointCollection finalPoints = (_dynamicRibbonRenderer != null ? _dynamicRibbonRenderer.ConsumeCompletedPoints(expectedStart) : null)
+                                ?? DynamicStrokeHelper.ModelCompletedStroke(e.Stroke.StylusPoints, baseDia);
 
                             if (finalPoints != null && finalPoints.Count > 0)
                             {

@@ -98,7 +98,7 @@ namespace Ink_Canvas
         #region Ink Canvas Functions
 
         DrawingAttributes drawingAttributes;
-        DynamicStrokePlugIn _dynamicStrokePlugIn;
+        DynamicRibbonRenderer _dynamicRibbonRenderer;
         private void loadPenCanvas()
         {
             try
@@ -109,11 +109,12 @@ namespace Ink_Canvas
                 drawingAttributes.Height = 2.5;
                 drawingAttributes.Width = 2.5;
 
-                if (_dynamicStrokePlugIn == null)
+                if (_dynamicRibbonRenderer == null)
                 {
-                    _dynamicStrokePlugIn = new DynamicStrokePlugIn(
+                    _dynamicRibbonRenderer = new DynamicRibbonRenderer(
+                        inkCanvas,
                         () => Settings.Canvas.InkStyle == 3 && inkColor <= 100 && drawingShapeMode == 0 && !forceEraser);
-                    inkCanvas.AttachDynamicStrokePlugIn(_dynamicStrokePlugIn);
+                    inkCanvas.SetDynamicRenderer(_dynamicRibbonRenderer);
                 }
 
                 inkCanvas.EditingMode = InkCanvasEditingMode.Ink;

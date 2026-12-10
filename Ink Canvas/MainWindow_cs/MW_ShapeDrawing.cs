@@ -44,13 +44,17 @@ namespace Ink_Canvas
 
             if (ToggleSwitchDrawShapeBorderAutoHide.IsOn)
             {
-                BorderDrawShapePin.Glyph = "\uE718";
-                BoardBorderDrawShapePin.Glyph = "\uE718";
+                BorderDrawShapePin.Symbol = MaterialSymbols.MaterialSymbol.Keep;
+                BoardBorderDrawShapePin.Symbol = MaterialSymbols.MaterialSymbol.Keep;
+                BorderDrawShapePin.IsFilled = true;
+                BoardBorderDrawShapePin.IsFilled = true;
             }
             else
             {
-                BorderDrawShapePin.Glyph = "\uE77a";
-                BoardBorderDrawShapePin.Glyph = "\uE77a";
+                BorderDrawShapePin.Symbol = MaterialSymbols.MaterialSymbol.KeepOff;
+                BoardBorderDrawShapePin.Symbol = MaterialSymbols.MaterialSymbol.KeepOff;
+                BorderDrawShapePin.IsFilled = false;
+                BoardBorderDrawShapePin.IsFilled = false;
             }
         }
 

@@ -58,6 +58,7 @@
 	</PropertyGroup>
 	<ItemGroup>
 		<ProjectReference Include="..\InkStrokeModeler\InkStrokeModeler.csproj" />
+		<ProjectReference Include="..\MaterialSymbols\MaterialSymbols.csproj" />
 	</ItemGroup>
 	<ItemGroup>
 		<Reference Include="IACore">

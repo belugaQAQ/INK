@@ -1,4 +1,5 @@
 <Window
+    xmlns:ms="clr-namespace:MaterialSymbols;assembly=MaterialSymbols"
     x:Class="Ink_Canvas.MainWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -201,14 +202,13 @@
                                             VerticalAlignment="Center"
                                             Orientation="Horizontal"
                                             Spacing="2">
-                                            <ui:FontIcon
+                                            <ms:MaterialSymbolIcon
                                                 x:Name="IconStrokeSelectionClone"
                                                 Width="18"
                                                 Height="18"
-                                                FontFamily="{StaticResource FluentIconFontFamily}"
                                                 FontSize="16"
                                                 Foreground="{DynamicResource FloatBarForeground}"
-                                                Glyph="&#xe8c8;" />
+                                                Symbol="ContentCopy" />
                                             <TextBlock
                                                 VerticalAlignment="Center"
                                                 FontSize="14"
@@ -228,13 +228,12 @@
                                         VerticalAlignment="Center"
                                         Orientation="Horizontal"
                                         Spacing="2">
-                                        <ui:FontIcon
+                                        <ms:MaterialSymbolIcon
                                             Width="18"
                                             Height="18"
-                                            FontFamily="{StaticResource FluentIconFontFamily}"
                                             FontSize="16"
                                             Foreground="{DynamicResource FloatBarForeground}"
-                                            Glyph="&#xf413;" />
+                                            Symbol="OpenInNew" />
                                         <TextBlock
                                             x:Name="TextSelectionCloneToNewBoard"
                                             VerticalAlignment="Center"
@@ -251,23 +250,22 @@
                                     Background="{DynamicResource FloatBarBackground}"
                                     CornerRadius="3">
                                     <ikw:SimpleStackPanel Orientation="Horizontal" Spacing="1.5">
-                                        <ui:FontIcon
+                                        <ms:MaterialSymbolIcon
                                             Width="18"
                                             Height="18"
-                                            FontFamily="{StaticResource FluentIconFontFamily}"
                                             FontSize="14"
                                             Foreground="{DynamicResource FloatBarForeground}"
-                                            Glyph="&#xe7ad;">
-                                            <ui:FontIcon.RenderTransformOrigin>
+                                            Symbol="RotateRight">
+                                            <ms:MaterialSymbolIcon.RenderTransformOrigin>
                                                 <Point X="0.5" Y="0.5" />
-                                            </ui:FontIcon.RenderTransformOrigin>
-                                            <ui:FontIcon.RenderTransform>
+                                            </ms:MaterialSymbolIcon.RenderTransformOrigin>
+                                            <ms:MaterialSymbolIcon.RenderTransform>
                                                 <TransformGroup>
                                                     <RotateTransform Angle="90" />
                                                     <ScaleTransform ScaleX="1" ScaleY="-1" />
                                                 </TransformGroup>
-                                            </ui:FontIcon.RenderTransform>
-                                        </ui:FontIcon>
+                                            </ms:MaterialSymbolIcon.RenderTransform>
+                                        </ms:MaterialSymbolIcon>
                                         <TextBlock
                                             Margin="0,0,2,0"
                                             VerticalAlignment="Center"
@@ -318,20 +316,19 @@
                                     Background="{DynamicResource FloatBarBackground}"
                                     CornerRadius="3">
                                     <ikw:SimpleStackPanel Orientation="Horizontal" Spacing="1.5">
-                                        <ui:FontIcon
+                                        <ms:MaterialSymbolIcon
                                             Width="18"
                                             Height="18"
-                                            FontFamily="{StaticResource FluentIconFontFamily}"
                                             FontSize="14"
                                             Foreground="{DynamicResource FloatBarForeground}"
-                                            Glyph="&#xe7ad;">
-                                            <ui:FontIcon.RenderTransformOrigin>
+                                            Symbol="RotateRight">
+                                            <ms:MaterialSymbolIcon.RenderTransformOrigin>
                                                 <Point X="0.5" Y="0.5" />
-                                            </ui:FontIcon.RenderTransformOrigin>
-                                            <ui:FontIcon.RenderTransform>
+                                            </ms:MaterialSymbolIcon.RenderTransformOrigin>
+                                            <ms:MaterialSymbolIcon.RenderTransform>
                                                 <RotateTransform Angle="-90" />
-                                            </ui:FontIcon.RenderTransform>
-                                        </ui:FontIcon>
+                                            </ms:MaterialSymbolIcon.RenderTransform>
+                                        </ms:MaterialSymbolIcon>
                                         <TextBlock
                                             Margin="0,0,2,0"
                                             VerticalAlignment="Center"
@@ -393,39 +390,36 @@
                                             Width="18"
                                             Height="18"
                                             Orientation="Vertical">
-                                            <ui:FontIcon
+                                            <ms:MaterialSymbolIcon
                                                 Width="18"
                                                 Height="18"
-                                                FontFamily="{StaticResource FluentIconFontFamily}"
                                                 FontSize="16"
                                                 Foreground="{DynamicResource FloatBarForeground}"
-                                                Glyph="&#xe71a;" />
-                                            <ui:FontIcon
+                                                Symbol="Stop" />
+                                            <ms:MaterialSymbolIcon
                                                 Width="18"
                                                 Height="18"
                                                 Margin="0,-18,-1,0"
-                                                FontFamily="{StaticResource FluentIconFontFamily}"
                                                 FontSize="16"
                                                 Foreground="{DynamicResource FloatBarForeground}"
-                                                Glyph="&#xf464;" />
-                                            <ui:FontIcon
+                                                Symbol="SwapHoriz" />
+                                            <ms:MaterialSymbolIcon
                                                 Width="18"
                                                 Height="18"
                                                 Margin="0,-17,0,0"
-                                                FontFamily="{StaticResource FluentIconFontFamily}"
                                                 FontSize="12"
                                                 Foreground="{DynamicResource FloatBarForeground}"
-                                                Glyph="&#xe80c;">
-                                                <ui:FontIcon.RenderTransformOrigin>
+                                                Symbol="Flip">
+                                                <ms:MaterialSymbolIcon.RenderTransformOrigin>
                                                     <Point X="0.5" Y="0.5" />
-                                                </ui:FontIcon.RenderTransformOrigin>
-                                                <ui:FontIcon.RenderTransform>
+                                                </ms:MaterialSymbolIcon.RenderTransformOrigin>
+                                                <ms:MaterialSymbolIcon.RenderTransform>
                                                     <TransformGroup>
                                                         <RotateTransform Angle="90" />
                                                         <ScaleTransform ScaleX="-1" ScaleY="-1" />
                                                     </TransformGroup>
-                                                </ui:FontIcon.RenderTransform>
-                                            </ui:FontIcon>
+                                                </ms:MaterialSymbolIcon.RenderTransform>
+                                            </ms:MaterialSymbolIcon>
                                         </ikw:SimpleStackPanel>
                                         <TextBlock
                                             VerticalAlignment="Center"
@@ -449,39 +443,36 @@
                                             Width="18"
                                             Height="18"
                                             Orientation="Vertical">
-                                            <ui:FontIcon
+                                            <ms:MaterialSymbolIcon
                                                 Width="18"
                                                 Height="18"
-                                                FontFamily="{StaticResource FluentIconFontFamily}"
                                                 FontSize="16"
                                                 Foreground="{DynamicResource FloatBarForeground}"
-                                                Glyph="&#xe71a;" />
-                                            <ui:FontIcon
+                                                Symbol="Stop" />
+                                            <ms:MaterialSymbolIcon
                                                 Width="18"
                                                 Height="18"
                                                 Margin="0,-19,0,0"
-                                                FontFamily="{StaticResource FluentIconFontFamily}"
                                                 FontSize="16"
                                                 Foreground="{DynamicResource FloatBarForeground}"
-                                                Glyph="&#xf464;">
-                                                <ui:FontIcon.RenderTransformOrigin>
+                                                Symbol="SwapHoriz">
+                                                <ms:MaterialSymbolIcon.RenderTransformOrigin>
                                                     <Point X="0.5" Y="0.5" />
-                                                </ui:FontIcon.RenderTransformOrigin>
-                                                <ui:FontIcon.RenderTransform>
+                                                </ms:MaterialSymbolIcon.RenderTransformOrigin>
+                                                <ms:MaterialSymbolIcon.RenderTransform>
                                                     <TransformGroup>
                                                         <RotateTransform Angle="90" />
                                                         <ScaleTransform ScaleX="-1" ScaleY="-1" />
                                                     </TransformGroup>
-                                                </ui:FontIcon.RenderTransform>
-                                            </ui:FontIcon>
-                                            <ui:FontIcon
+                                                </ms:MaterialSymbolIcon.RenderTransform>
+                                            </ms:MaterialSymbolIcon>
+                                            <ms:MaterialSymbolIcon
                                                 Width="18"
                                                 Height="18"
                                                 Margin="0,-18,0,0"
-                                                FontFamily="{StaticResource FluentIconFontFamily}"
                                                 FontSize="12"
                                                 Foreground="{DynamicResource FloatBarForeground}"
-                                                Glyph="&#xe80c;" />
+                                                Symbol="Flip" />
                                         </ikw:SimpleStackPanel>
                                         <TextBlock
                                             VerticalAlignment="Center"
@@ -504,13 +495,12 @@
                                         Background="{DynamicResource FloatBarBackground}"
                                         CornerRadius="3">
                                         <ikw:SimpleStackPanel Orientation="Horizontal" Spacing="1.5">
-                                            <ui:FontIcon
+                                            <ms:MaterialSymbolIcon
                                                 Width="18"
                                                 Height="18"
-                                                FontFamily="{StaticResource FluentIconFontFamily}"
                                                 FontSize="14"
                                                 Foreground="{DynamicResource FloatBarForeground}"
-                                                Glyph="&#xe70f;" />
+                                                Symbol="Edit" />
                                             <TextBlock
                                                 Margin="0,0,2,0"
                                                 VerticalAlignment="Center"
@@ -523,13 +513,12 @@
                                                 Padding="0"
                                                 Background="{DynamicResource FloatBarBackground}"
                                                 Click="GridPenWidthIncrease_Click">
-                                                <ui:FontIcon
+                                                <ms:MaterialSymbolIcon
                                                     Width="18"
                                                     Height="18"
-                                                    FontFamily="{StaticResource FluentIconFontFamily}"
                                                     FontSize="12"
                                                     Foreground="{DynamicResource FloatBarForeground}"
-                                                    Glyph="&#xe948;" />
+                                                    Symbol="Add" />
                                             </Button>
                                             <Button
                                                 Width="30"
@@ -537,13 +526,12 @@
                                                 Padding="0"
                                                 Background="{DynamicResource FloatBarBackground}"
                                                 Click="GridPenWidthDecrease_Click">
-                                                <ui:FontIcon
+                                                <ms:MaterialSymbolIcon
                                                     Width="18"
                                                     Height="18"
-                                                    FontFamily="{StaticResource FluentIconFontFamily}"
                                                     FontSize="12"
                                                     Foreground="{DynamicResource FloatBarForeground}"
-                                                    Glyph="&#xe949;" />
+                                                    Symbol="Remove" />
                                             </Button>
                                             <Button
                                                 Width="30"
@@ -551,13 +539,12 @@
                                                 Padding="0"
                                                 Background="{DynamicResource FloatBarBackground}"
                                                 Click="GridPenWidthRestore_Click">
-                                                <ui:FontIcon
+                                                <ms:MaterialSymbolIcon
                                                     Width="18"
                                                     Height="18"
-                                                    FontFamily="{StaticResource FluentIconFontFamily}"
                                                     FontSize="12"
                                                     Foreground="{DynamicResource FloatBarForeground}"
-                                                    Glyph="&#xe72c;" />
+                                                    Symbol="Refresh" />
                                             </Button>
                                         </ikw:SimpleStackPanel>
                                     </Border>
@@ -572,13 +559,12 @@
                                             VerticalAlignment="Center"
                                             Orientation="Horizontal"
                                             Spacing="2">
-                                            <ui:FontIcon
+                                            <ms:MaterialSymbolIcon
                                                 Width="18"
                                                 Height="18"
-                                                FontFamily="{StaticResource FluentIconFontFamily}"
                                                 FontSize="16"
                                                 Foreground="{DynamicResource FloatBarForeground}"
-                                                Glyph="&#xe91b;" />
+                                                Symbol="Image" />
                                             <TextBlock
                                                 VerticalAlignment="Center"
                                                 FontSize="14"
@@ -597,13 +583,12 @@
                                             VerticalAlignment="Center"
                                             Orientation="Horizontal"
                                             Spacing="2">
-                                            <ui:FontIcon
+                                            <ms:MaterialSymbolIcon
                                                 Width="18"
                                                 Height="18"
-                                                FontFamily="{StaticResource FluentIconFontFamily}"
                                                 FontSize="16"
                                                 Foreground="{DynamicResource FloatBarForeground}"
-                                                Glyph="&#xe74d;" />
+                                                Symbol="Delete" />
                                             <TextBlock
                                                 VerticalAlignment="Center"
                                                 FontSize="14"
@@ -618,13 +603,12 @@
                                     Background="{DynamicResource FloatBarBackground}"
                                     CornerRadius="3">
                                     <ikw:SimpleStackPanel Orientation="Horizontal" Spacing="1.5">
-                                        <ui:FontIcon
+                                        <ms:MaterialSymbolIcon
                                             Width="18"
                                             Height="18"
-                                            FontFamily="{StaticResource FluentIconFontFamily}"
                                             FontSize="14"
                                             Foreground="{DynamicResource FloatBarForeground}"
-                                            Glyph="&#xe790;" />
+                                            Symbol="Palette" />
                                         <TextBlock
                                             Margin="0,0,2,0"
                                             VerticalAlignment="Center"
@@ -866,14 +850,13 @@
                                 BorderThickness="1,1,0.25,1"
                                 CornerRadius="5,0,0,5">
                                 <Grid Margin="5">
-                                    <ui:FontIcon
+                                    <ms:MaterialSymbolIcon
                                         Width="26"
                                         Height="26"
                                         VerticalAlignment="Top"
-                                        FontFamily="{StaticResource FluentIconFontFamily}"
                                         FontSize="24"
                                         Foreground="{DynamicResource BoardBarForeground}"
-                                        Glyph="&#xe760;" />
+                                        Symbol="ChevronLeft" />
                                     <TextBlock
                                         HorizontalAlignment="Center"
                                         VerticalAlignment="Bottom"
@@ -924,26 +907,24 @@
                                 BorderThickness="0,1,1,1"
                                 CornerRadius="0,5,5,0">
                                 <Grid Margin="5">
-                                    <ui:FontIcon
+                                    <ms:MaterialSymbolIcon
                                         x:Name="BoardLeftPannelNextPage1"
                                         Width="26"
                                         Height="26"
                                         VerticalAlignment="Top"
-                                        FontFamily="{StaticResource FluentIconFontFamily}"
                                         FontSize="24"
                                         Foreground="{DynamicResource BoardBarForeground}"
-                                        Glyph="&#xecc8;"
+                                        Symbol="Add"
                                         IsEnabled="True"
                                         IsEnabledChanged="Element_IsEnabledChanged" />
-                                    <ui:FontIcon
+                                    <ms:MaterialSymbolIcon
                                         x:Name="BoardLeftPannelNextPage2"
                                         Width="0"
                                         Height="26"
                                         VerticalAlignment="Top"
-                                        FontFamily="{StaticResource FluentIconFontFamily}"
                                         FontSize="24"
                                         Foreground="{DynamicResource BoardBarForeground}"
-                                        Glyph="&#xe761;"
+                                        Symbol="ChevronRight"
                                         Opacity="{Binding ElementName=BoardLeftPannelNextPage1, Path=Opacity}" />
                                     <TextBlock
                                         x:Name="BoardLeftPannelNextPageTextBlock"
@@ -971,14 +952,13 @@
                                 BorderThickness="1"
                                 CornerRadius="5">
                                 <Grid Margin="5">
-                                    <ui:FontIcon
+                                    <ms:MaterialSymbolIcon
                                         Width="26"
                                         Height="26"
                                         VerticalAlignment="Top"
-                                        FontFamily="{StaticResource FluentIconFontFamily}"
                                         FontSize="24"
                                         Foreground="{DynamicResource BoardBarForeground}"
-                                        Glyph="&#xe944;" />
+                                        Symbol="Logout" />
                                     <TextBlock
                                         HorizontalAlignment="Center"
                                         VerticalAlignment="Bottom"
@@ -1054,14 +1034,14 @@
                                 BorderThickness="1,1,0.25,1"
                                 CornerRadius="5,0,0,5">
                                 <Grid Margin="5">
-                                    <ui:FontIcon
-                                        Width="26"
-                                        Height="26"
+                                    <ms:MaterialSymbolIcon
+                                        Width="22"
+                                        Height="22"
+                                        Margin="0,1,0,0"
                                         VerticalAlignment="Top"
-                                        FontFamily="{StaticResource FluentIconFontFamily}"
-                                        FontSize="28"
+                                        FontSize="18"
                                         Foreground="{DynamicResource BoardBarForeground}"
-                                        Glyph="&#xf271;"
+                                        Symbol="HandGesture"
                                         Opacity="{Binding ElementName=EnableTwoFingerGestureBtn, Path=Opacity}" />
                                     <TextBlock
                                         HorizontalAlignment="Center"
@@ -1107,14 +1087,13 @@
                                                 VerticalAlignment="Center"
                                                 Orientation="Horizontal"
                                                 Spacing="8">
-                                                <ui:FontIcon
+                                                <ms:MaterialSymbolIcon
                                                     Width="20"
                                                     Height="20"
                                                     Margin="0,4,0,2"
-                                                    FontFamily="{StaticResource FluentIconFontFamily}"
                                                     FontSize="16"
                                                     Foreground="{DynamicResource BoardBarForeground}"
-                                                    Glyph="&#xe716;" />
+                                                    Symbol="Group" />
                                                 <Label
                                                     VerticalAlignment="Center"
                                                     Content="多指书写"
@@ -1139,14 +1118,13 @@
                                                 Opacity="{Binding ElementName=TwoFingerGestureSimpleStackPanel, Path=Opacity}"
                                                 Orientation="Horizontal"
                                                 Spacing="8">
-                                                <ui:FontIcon
+                                                <ms:MaterialSymbolIcon
                                                     Width="20"
                                                     Height="20"
                                                     Margin="0,4,0,2"
-                                                    FontFamily="{StaticResource FluentIconFontFamily}"
                                                     FontSize="16"
                                                     Foreground="{DynamicResource BoardBarForeground}"
-                                                    Glyph="&#xe7c2;" />
+                                                    Symbol="DragPan" />
                                                 <Label
                                                     VerticalAlignment="Center"
                                                     Content="双指移动"
@@ -1170,14 +1148,13 @@
                                                 Opacity="{Binding ElementName=TwoFingerGestureSimpleStackPanel, Path=Opacity}"
                                                 Orientation="Horizontal"
                                                 Spacing="8">
-                                                <ui:FontIcon
+                                                <ms:MaterialSymbolIcon
                                                     Width="20"
                                                     Height="20"
                                                     Margin="0,4,0,2"
-                                                    FontFamily="{StaticResource FluentIconFontFamily}"
                                                     FontSize="16"
                                                     Foreground="{DynamicResource BoardBarForeground}"
-                                                    Glyph="&#xe740;" />
+                                                    Symbol="OpenInFull" />
                                                 <Label
                                                     VerticalAlignment="Center"
                                                     Content="双指缩放"
@@ -1201,14 +1178,13 @@
                                                 Opacity="{Binding ElementName=TwoFingerGestureSimpleStackPanel, Path=Opacity}"
                                                 Orientation="Horizontal"
                                                 Spacing="8">
-                                                <ui:FontIcon
+                                                <ms:MaterialSymbolIcon
                                                     Width="20"
                                                     Height="20"
                                                     Margin="0,4,0,2"
-                                                    FontFamily="{StaticResource FluentIconFontFamily}"
                                                     FontSize="16"
                                                     Foreground="{DynamicResource BoardBarForeground}"
-                                                    Glyph="&#xe7ad;" />
+                                                    Symbol="RotateRight" />
                                                 <Label
                                                     VerticalAlignment="Center"
                                                     Content="双指旋转"
@@ -1245,14 +1221,13 @@
                                 BorderThickness="0,1,1,1"
                                 CornerRadius="0,5,5,0">
                                 <Grid Margin="5">
-                                    <ui:FontIcon
+                                    <ms:MaterialSymbolIcon
                                         Width="26"
                                         Height="26"
                                         VerticalAlignment="Top"
-                                        FontFamily="{StaticResource FluentIconFontFamily}"
                                         FontSize="22"
                                         Foreground="{DynamicResource BoardBarForeground}"
-                                        Glyph="&#xef1f;" />
+                                        Symbol="Contrast" />
                                     <TextBlock
                                         HorizontalAlignment="Center"
                                         VerticalAlignment="Bottom"
@@ -1284,21 +1259,12 @@
                                         VerticalAlignment="Top"
                                         Background="Transparent"
                                         Orientation="Horizontal">
-                                        <ui:FontIcon
+                                        <ms:MaterialSymbolIcon
                                             Width="28"
                                             Height="22"
-                                            FontFamily="{StaticResource FluentIconFontFamily}"
                                             FontSize="22"
                                             Foreground="{DynamicResource BoardBarForeground}"
-                                            Glyph="&#xe958;" />
-                                        <ui:FontIcon
-                                            Width="10"
-                                            Height="22"
-                                            Margin="-24,0,0,-13"
-                                            FontFamily="{StaticResource FluentIconFontFamily}"
-                                            FontSize="14"
-                                            Foreground="{DynamicResource BoardBarForeground}"
-                                            Glyph="&#xf8af;" />
+                                            Symbol="LassoSelect" />
                                     </ikw:SimpleStackPanel>
                                     <TextBlock
                                         HorizontalAlignment="Center"
@@ -1331,13 +1297,12 @@
                                         VerticalAlignment="Top"
                                         Background="Transparent"
                                         Orientation="Horizontal">
-                                        <ui:FontIcon
+                                        <ms:MaterialSymbolIcon
                                             Width="28"
                                             Height="22"
-                                            FontFamily="{StaticResource FluentIconFontFamily}"
                                             FontSize="22"
                                             Foreground="{DynamicResource BoardBarForeground}"
-                                            Glyph="&#xee56;" />
+                                            Symbol="Stylus" />
                                     </ikw:SimpleStackPanel>
                                     <TextBlock
                                         HorizontalAlignment="Center"
@@ -1495,14 +1460,13 @@
                                                                             MouseDown="Border_MouseDown"
                                                                             MouseUp="ColorThemeSwitch_MouseUp">
                                                                             <Grid Margin="5">
-                                                                                <ui:FontIcon
+                                                                                <ms:MaterialSymbolIcon
                                                                                     x:Name="BoardColorThemeSwitchIcon"
                                                                                     Width="26"
                                                                                     Height="26"
                                                                                     VerticalAlignment="Top"
-                                                                                    FontFamily="{StaticResource FluentIconFontFamily}"
                                                                                     Foreground="{DynamicResource BoardBarForeground}"
-                                                                                    Glyph="&#xe706;" />
+                                                                                    Symbol="LightMode" />
                                                                                 <TextBlock
                                                                                     HorizontalAlignment="Center"
                                                                                     VerticalAlignment="Bottom"
@@ -1906,21 +1870,12 @@
                                         VerticalAlignment="Top"
                                         Background="Transparent"
                                         Orientation="Horizontal">
-                                        <ui:FontIcon
+                                        <ms:MaterialSymbolIcon
                                             Width="28"
                                             Height="22"
-                                            FontFamily="{StaticResource FluentIconFontFamily}"
                                             FontSize="22"
                                             Foreground="{DynamicResource BoardBarForeground}"
-                                            Glyph="&#xe75c;" />
-                                        <ui:FontIcon
-                                            Width="20"
-                                            Height="22"
-                                            Margin="-23,0,0,-10"
-                                            FontFamily="{StaticResource FluentIconFontFamily}"
-                                            FontSize="16"
-                                            Foreground="{DynamicResource BoardBarForeground}"
-                                            Glyph="&#xf0b6;" />
+                                            Symbol="InkEraser" />
                                     </ikw:SimpleStackPanel>
                                     <TextBlock
                                         HorizontalAlignment="Center"
@@ -1948,13 +1903,12 @@
                                             Margin="5"
                                             HorizontalAlignment="Center"
                                             Orientation="Horizontal">
-                                            <ui:FontIcon
+                                            <ms:MaterialSymbolIcon
                                                 Width="28"
                                                 Height="22"
-                                                FontFamily="{StaticResource FluentIconFontFamily}"
                                                 FontSize="22"
                                                 Foreground="{DynamicResource BoardBarForeground}"
-                                                Glyph="&#xe74d;" />
+                                                Symbol="Delete" />
                                             <TextBlock
                                                 Margin="5,0,0,0"
                                                 VerticalAlignment="Center"
@@ -1987,21 +1941,12 @@
                                         VerticalAlignment="Top"
                                         Background="Transparent"
                                         Orientation="Horizontal">
-                                        <ui:FontIcon
+                                        <ms:MaterialSymbolIcon
                                             Width="28"
                                             Height="22"
-                                            FontFamily="{StaticResource FluentIconFontFamily}"
                                             FontSize="22"
                                             Foreground="{DynamicResource BoardBarForeground}"
-                                            Glyph="&#xe75c;" />
-                                        <ui:FontIcon
-                                            Width="10"
-                                            Height="22"
-                                            Margin="-14,0,0,-10.5"
-                                            FontFamily="{StaticResource FluentIconFontFamily}"
-                                            FontSize="12"
-                                            Foreground="{DynamicResource BoardBarForeground}"
-                                            Glyph="&#xf128;" />
+                                            Symbol="InkEraser" />
                                     </ikw:SimpleStackPanel>
                                     <TextBlock
                                         HorizontalAlignment="Center"
@@ -2033,13 +1978,12 @@
                                         VerticalAlignment="Top"
                                         Background="Transparent"
                                         Orientation="Horizontal">
-                                        <ui:FontIcon
+                                        <ms:MaterialSymbolIcon
                                             Width="28"
                                             Height="22"
-                                            FontFamily="{StaticResource FluentIconFontFamily}"
                                             FontSize="22"
                                             Foreground="{DynamicResource BoardBarForeground}"
-                                            Glyph="&#xf158;" />
+                                            Symbol="Shapes" />
                                     </ikw:SimpleStackPanel>
                                     <TextBlock
                                         HorizontalAlignment="Center"
@@ -2073,16 +2017,15 @@
                                                 FontWeight="Bold"
                                                 Foreground="{DynamicResource BoardBarForeground}"
                                                 Text="图形(第一行支持长按保持选中)" />
-                                            <ui:FontIcon
+                                            <ms:MaterialSymbolIcon
                                                 x:Name="BoardBorderDrawShapePin"
                                                 Width="18"
                                                 Height="18"
                                                 Margin="16,0,0,0"
                                                 VerticalAlignment="Center"
-                                                FontFamily="{StaticResource FluentIconFontFamily}"
                                                 FontSize="18"
                                                 Foreground="{DynamicResource BoardBarForeground}"
-                                                Glyph="&#xe718;"
+                                                Symbol="Keep"
                                                 MouseDown="Border_MouseDown"
                                                 MouseUp="SymbolIconPinBorderDrawShape_MouseUp" />
                                         </ikw:SimpleStackPanel>
@@ -2282,13 +2225,12 @@
                                         VerticalAlignment="Top"
                                         Background="Transparent"
                                         Orientation="Horizontal">
-                                        <ui:FontIcon
+                                        <ms:MaterialSymbolIcon
                                             Width="28"
                                             Height="22"
-                                            FontFamily="{StaticResource FluentIconFontFamily}"
                                             FontSize="22"
                                             Foreground="{DynamicResource BoardBarForeground}"
-                                            Glyph="&#xee71;" />
+                                            Symbol="ImageArrowUp" />
                                     </ikw:SimpleStackPanel>
                                     <TextBlock
                                         HorizontalAlignment="Center"
@@ -2320,13 +2262,12 @@
                                         VerticalAlignment="Top"
                                         Background="Transparent"
                                         Orientation="Horizontal">
-                                        <ui:FontIcon
+                                        <ms:MaterialSymbolIcon
                                             Width="28"
                                             Height="22"
-                                            FontFamily="{StaticResource FluentIconFontFamily}"
                                             FontSize="22"
                                             Foreground="{DynamicResource BoardBarForeground}"
-                                            Glyph="&#xe7a7;"
+                                            Symbol="Undo"
                                             Opacity="{Binding ElementName=Icon_Undo, Path=Opacity}" />
                                     </ikw:SimpleStackPanel>
                                     <TextBlock
@@ -2361,13 +2302,12 @@
                                         VerticalAlignment="Top"
                                         Background="Transparent"
                                         Orientation="Horizontal">
-                                        <ui:FontIcon
+                                        <ms:MaterialSymbolIcon
                                             Width="28"
                                             Height="22"
-                                            FontFamily="{StaticResource FluentIconFontFamily}"
                                             FontSize="22"
                                             Foreground="{DynamicResource BoardBarForeground}"
-                                            Glyph="&#xe7a6;"
+                                            Symbol="Redo"
                                             Opacity="{Binding ElementName=Icon_Redo, Path=Opacity}" />
                                     </ikw:SimpleStackPanel>
                                     <TextBlock
@@ -2397,14 +2337,13 @@
                                 MouseDown="Border_MouseDown"
                                 MouseUp="SymbolIconTools_Click">
                                 <Grid Margin="5">
-                                    <ui:FontIcon
+                                    <ms:MaterialSymbolIcon
                                         Width="26"
                                         Height="26"
                                         VerticalAlignment="Top"
-                                        FontFamily="{StaticResource FluentIconFontFamily}"
                                         FontSize="24"
                                         Foreground="{DynamicResource BoardBarForeground}"
-                                        Glyph="&#xe8a9;" />
+                                        Symbol="GridView" />
                                     <TextBlock
                                         HorizontalAlignment="Center"
                                         VerticalAlignment="Bottom"
@@ -2456,13 +2395,12 @@
                                                             Width="40"
                                                             Height="40"
                                                             Orientation="Vertical">
-                                                            <ui:FontIcon
+                                                            <ms:MaterialSymbolIcon
                                                                 Width="22"
                                                                 Height="22"
                                                                 Margin="0,4,0,1"
-                                                                FontFamily="{StaticResource FluentIconFontFamily}"
                                                                 Foreground="{DynamicResource BoardBarForeground}"
-                                                                Glyph="&#xea8f;" />
+                                                                Symbol="Timer" />
                                                             <Label
                                                                 HorizontalAlignment="Center"
                                                                 Content="倒计时"
@@ -2480,13 +2418,12 @@
                                                             Width="40"
                                                             Height="40"
                                                             Orientation="Vertical">
-                                                            <ui:FontIcon
+                                                            <ms:MaterialSymbolIcon
                                                                 Width="22"
                                                                 Height="22"
                                                                 Margin="0,4,0,1"
-                                                                FontFamily="{StaticResource FluentIconFontFamily}"
                                                                 Foreground="{DynamicResource BoardBarForeground}"
-                                                                Glyph="&#xe8b1;" />
+                                                                Symbol="Shuffle" />
                                                             <Label
                                                                 HorizontalAlignment="Center"
                                                                 Content="随机抽选"
@@ -2504,13 +2441,12 @@
                                                             Width="40"
                                                             Height="40"
                                                             Orientation="Vertical">
-                                                            <ui:FontIcon
+                                                            <ms:MaterialSymbolIcon
                                                                 Width="22"
                                                                 Height="22"
                                                                 Margin="0,4,0,1"
-                                                                FontFamily="{StaticResource FluentIconFontFamily}"
                                                                 Foreground="{DynamicResource BoardBarForeground}"
-                                                                Glyph="&#xe8b1;" />
+                                                                Symbol="Shuffle" />
                                                             <Border
                                                                 Width="9"
                                                                 Height="9"
@@ -2547,13 +2483,12 @@
                                                             Width="40"
                                                             Height="40"
                                                             Orientation="Vertical">
-                                                            <ui:FontIcon
+                                                            <ms:MaterialSymbolIcon
                                                                 Width="22"
                                                                 Height="22"
                                                                 Margin="0,4,0,1"
-                                                                FontFamily="{StaticResource FluentIconFontFamily}"
                                                                 Foreground="{DynamicResource BoardBarForeground}"
-                                                                Glyph="&#xe74e;" />
+                                                                Symbol="Save" />
                                                             <Label
                                                                 HorizontalAlignment="Center"
                                                                 Content="保存墨迹"
@@ -2571,13 +2506,12 @@
                                                             Width="40"
                                                             Height="40"
                                                             Orientation="Vertical">
-                                                            <ui:FontIcon
+                                                            <ms:MaterialSymbolIcon
                                                                 Width="22"
                                                                 Height="22"
                                                                 Margin="0,4,-2,1"
-                                                                FontFamily="{StaticResource FluentIconFontFamily}"
                                                                 Foreground="{DynamicResource BoardBarForeground}"
-                                                                Glyph="&#xed25;" />
+                                                                Symbol="FolderOpen" />
                                                             <Label
                                                                 HorizontalAlignment="Center"
                                                                 Content="打开墨迹"
@@ -2595,13 +2529,12 @@
                                                             Width="40"
                                                             Height="40"
                                                             Orientation="Vertical">
-                                                            <ui:FontIcon
+                                                            <ms:MaterialSymbolIcon
                                                                 Width="22"
                                                                 Height="22"
                                                                 Margin="0,4,0,1"
-                                                                FontFamily="{StaticResource FluentIconFontFamily}"
                                                                 Foreground="{DynamicResource BoardBarForeground}"
-                                                                Glyph="&#xec57;" />
+                                                                Symbol="PlayCircle" />
                                                             <Label
                                                                 HorizontalAlignment="Center"
                                                                 Content="播放墨迹"
@@ -2621,13 +2554,12 @@
                                                             Width="40"
                                                             Height="40"
                                                             Orientation="Vertical">
-                                                            <ui:FontIcon
+                                                            <ms:MaterialSymbolIcon
                                                                 Width="22"
                                                                 Height="22"
                                                                 Margin="0,4,0,1"
-                                                                FontFamily="{StaticResource FluentIconFontFamily}"
                                                                 Foreground="{DynamicResource BoardBarForeground}"
-                                                                Glyph="&#xe722;" />
+                                                                Symbol="PhotoCamera" />
                                                             <Label
                                                                 HorizontalAlignment="Center"
                                                                 Content="截屏"
@@ -2645,13 +2577,12 @@
                                                             Width="40"
                                                             Height="40"
                                                             Orientation="Vertical">
-                                                            <ui:FontIcon
+                                                            <ms:MaterialSymbolIcon
                                                                 Width="22"
                                                                 Height="22"
                                                                 Margin="0,4,0,1"
-                                                                FontFamily="{StaticResource FluentIconFontFamily}"
                                                                 Foreground="{DynamicResource BoardBarForeground}"
-                                                                Glyph="&#xe82d;" />
+                                                                Symbol="MenuBook" />
                                                             <Label
                                                                 HorizontalAlignment="Center"
                                                                 Content="指南"
@@ -2669,13 +2600,12 @@
                                                             Width="40"
                                                             Height="40"
                                                             Orientation="Vertical">
-                                                            <ui:FontIcon
+                                                            <ms:MaterialSymbolIcon
                                                                 Width="22"
                                                                 Height="22"
                                                                 Margin="0,4,0,1"
-                                                                FontFamily="{StaticResource FluentIconFontFamily}"
                                                                 Foreground="{DynamicResource BoardBarForeground}"
-                                                                Glyph="&#xe713;" />
+                                                                Symbol="Settings" />
                                                             <Label
                                                                 HorizontalAlignment="Center"
                                                                 Content="设置"
@@ -2770,14 +2700,13 @@
                                 BorderThickness="0,1,1,1"
                                 CornerRadius="0,5,5,0">
                                 <Grid Margin="5">
-                                    <ui:FontIcon
+                                    <ms:MaterialSymbolIcon
                                         Width="26"
                                         Height="26"
                                         VerticalAlignment="Top"
-                                        FontFamily="{StaticResource FluentIconFontFamily}"
                                         FontSize="24"
                                         Foreground="{DynamicResource BoardBarForeground}"
-                                        Glyph="&#xe944;" />
+                                        Symbol="Logout" />
                                     <TextBlock
                                         HorizontalAlignment="Center"
                                         VerticalAlignment="Bottom"
@@ -2855,15 +2784,14 @@
                                 BorderThickness="1"
                                 CornerRadius="3">
                                 <Grid Margin="5">
-                                    <ui:FontIcon
+                                    <ms:MaterialSymbolIcon
                                         x:Name="BtnBoardAddPage"
                                         Width="26"
                                         Height="26"
                                         VerticalAlignment="Top"
-                                        FontFamily="{StaticResource FluentIconFontFamily}"
                                         FontSize="24"
                                         Foreground="{DynamicResource BoardBarForeground}"
-                                        Glyph="&#xecc8;"
+                                        Symbol="Add"
                                         IsEnabled="True"
                                         IsEnabledChanged="Element_IsEnabledChanged" />
                                     <TextBlock
@@ -2893,14 +2821,13 @@
                                 BorderThickness="1,1,0.25,1"
                                 CornerRadius="3,0,0,3">
                                 <Grid Margin="5">
-                                    <ui:FontIcon
+                                    <ms:MaterialSymbolIcon
                                         Width="26"
                                         Height="26"
                                         VerticalAlignment="Top"
-                                        FontFamily="{StaticResource FluentIconFontFamily}"
                                         FontSize="24"
                                         Foreground="{DynamicResource BoardBarForeground}"
-                                        Glyph="&#xe760;" />
+                                        Symbol="ChevronLeft" />
                                     <TextBlock
                                         HorizontalAlignment="Center"
                                         VerticalAlignment="Bottom"
@@ -2950,23 +2877,21 @@
                                 BorderThickness="0,1,1,1"
                                 CornerRadius="0,5,5,0">
                                 <Grid Margin="5">
-                                    <ui:FontIcon
+                                    <ms:MaterialSymbolIcon
                                         Width="{Binding ElementName=BoardLeftPannelNextPage1, Path=Width}"
                                         Height="26"
                                         VerticalAlignment="Top"
-                                        FontFamily="{StaticResource FluentIconFontFamily}"
                                         FontSize="24"
                                         Foreground="{DynamicResource BoardBarForeground}"
-                                        Glyph="&#xecc8;"
+                                        Symbol="KeyboardArrowUp"
                                         Opacity="{Binding ElementName=BoardLeftPannelNextPage1, Path=Opacity}" />
-                                    <ui:FontIcon
+                                    <ms:MaterialSymbolIcon
                                         Width="{Binding ElementName=BoardLeftPannelNextPage2, Path=Width}"
                                         Height="26"
                                         VerticalAlignment="Top"
-                                        FontFamily="{StaticResource FluentIconFontFamily}"
                                         FontSize="24"
                                         Foreground="{DynamicResource BoardBarForeground}"
-                                        Glyph="&#xe761;"
+                                        Symbol="ChevronRight"
                                         Opacity="{Binding ElementName=BoardLeftPannelNextPage1, Path=Opacity}" />
                                     <TextBlock
                                         HorizontalAlignment="Center"
@@ -3028,12 +2953,11 @@
                                                 VerticalAlignment="Center"
                                                 Orientation="Horizontal"
                                                 Spacing="0">
-                                                <ui:FontIcon
+                                                <ms:MaterialSymbolIcon
                                                     Margin="0,1,4,0"
-                                                    FontFamily="{StaticResource FluentIconFontFamily}"
                                                     FontSize="16"
                                                     Foreground="{DynamicResource SettingsPageForeground}"
-                                                    Glyph="&#xe72c;" />
+                                                    Symbol="Refresh" />
                                                 <Label
                                                     VerticalAlignment="Center"
                                                     FontSize="16"
@@ -3052,12 +2976,11 @@
                                                 VerticalAlignment="Center"
                                                 Orientation="Horizontal"
                                                 Spacing="0">
-                                                <ui:FontIcon
+                                                <ms:MaterialSymbolIcon
                                                     Margin="0,0,4,0"
-                                                    FontFamily="{StaticResource FluentIconFontFamily}"
                                                     FontSize="18"
                                                     Foreground="{DynamicResource SettingsPageForeground}"
-                                                    Glyph="&#xe8f7;" />
+                                                    Symbol="TouchApp" />
                                                 <Label
                                                     Margin="2,0,0,0"
                                                     VerticalAlignment="Center"
@@ -3076,12 +2999,11 @@
                                                 VerticalAlignment="Center"
                                                 Orientation="Horizontal"
                                                 Spacing="0">
-                                                <ui:FontIcon
+                                                <ms:MaterialSymbolIcon
                                                     Margin="0,0,4,0"
-                                                    FontFamily="{StaticResource FluentIconFontFamily}"
                                                     FontSize="18"
                                                     Foreground="{DynamicResource SettingsPageForeground}"
-                                                    Glyph="&#xe7e8;" />
+                                                    Symbol="PowerSettingsNew" />
                                                 <Label
                                                     VerticalAlignment="Center"
                                                     FontSize="16"
@@ -4712,12 +4634,11 @@
                                         HorizontalAlignment="Center"
                                         VerticalAlignment="Center"
                                         Orientation="Horizontal">
-                                        <ui:FontIcon
+                                        <ms:MaterialSymbolIcon
                                             Margin="0,0,4,0"
-                                            FontFamily="{StaticResource FluentIconFontFamily}"
                                             FontSize="16"
                                             Foreground="{DynamicResource SettingsPageForeground}"
-                                            Glyph="&#xeb95;" />
+                                            Symbol="Gavel" />
                                         <TextBlock
                                             FontSize="15"
                                             FontWeight="Bold"
@@ -4947,13 +4868,12 @@
                     VerticalAlignment="Top"
                     Background="Transparent">
                     <ikw:SimpleStackPanel VerticalAlignment="Center" Orientation="Horizontal">
-                        <ui:FontIcon
+                        <ms:MaterialSymbolIcon
                             Width="28"
                             Height="28"
-                            FontFamily="{StaticResource FluentIconFontFamily}"
                             FontSize="26"
                             Foreground="{DynamicResource SettingsPageForeground}"
-                            Glyph="&#xe713;" />
+                            Symbol="Settings" />
                         <TextBlock
                             Margin="10,-2,0,0"
                             FontSize="26"
@@ -5017,12 +4937,11 @@
                         CornerRadius="5 5 0 0"
                         MouseDown="Border_MouseDown"
                         MouseUp="GridPPTControlPrevious_MouseUp">
-                        <ui:FontIcon
+                        <ms:MaterialSymbolIcon
                             Width="26"
                             Height="26"
-                            FontFamily="{StaticResource FluentIconFontFamily}"
                             Foreground="{DynamicResource FloatBarForeground}"
-                            Glyph="&#xedd5;" />
+                            Symbol="ArrowBackIos" />
                     </Border>
                     <Border
                         x:Name="PptNavigationBottomBtn"
@@ -5075,12 +4994,11 @@
                         CornerRadius="0 0 5 5"
                         MouseDown="Border_MouseDown"
                         MouseUp="GridPPTControlNext_MouseUp">
-                        <ui:FontIcon
+                        <ms:MaterialSymbolIcon
                             Width="26"
                             Height="26"
-                            FontFamily="{StaticResource FluentIconFontFamily}"
                             Foreground="{DynamicResource FloatBarForeground}"
-                            Glyph="&#xedd6;" />
+                            Symbol="ArrowForwardIos" />
                     </Border>
                 </ikw:SimpleStackPanel>
             </Border>
@@ -5106,12 +5024,11 @@
                         CornerRadius="5 5 0 0"
                         MouseDown="Border_MouseDown"
                         MouseUp="GridPPTControlPrevious_MouseUp">
-                        <ui:FontIcon
+                        <ms:MaterialSymbolIcon
                             Width="26"
                             Height="26"
-                            FontFamily="{StaticResource FluentIconFontFamily}"
                             Foreground="{DynamicResource FloatBarForeground}"
-                            Glyph="&#xedd5;" />
+                            Symbol="ArrowBackIos" />
                     </Border>
                     <Border
                         Width="40"
@@ -5162,12 +5079,11 @@
                         CornerRadius="0 0 5 5"
                         MouseDown="Border_MouseDown"
                         MouseUp="GridPPTControlNext_MouseUp">
-                        <ui:FontIcon
+                        <ms:MaterialSymbolIcon
                             Width="26"
                             Height="26"
-                            FontFamily="{StaticResource FluentIconFontFamily}"
                             Foreground="{DynamicResource FloatBarForeground}"
-                            Glyph="&#xedd6;" />
+                            Symbol="ArrowForwardIos" />
                     </Border>
                 </ikw:SimpleStackPanel>
             </Border>
@@ -5193,12 +5109,11 @@
                         CornerRadius="5 5 0 0"
                         MouseDown="Border_MouseDown"
                         MouseUp="GridPPTControlPrevious_MouseUp">
-                        <ui:FontIcon
+                        <ms:MaterialSymbolIcon
                             Width="26"
                             Height="26"
-                            FontFamily="{StaticResource FluentIconFontFamily}"
                             Foreground="{DynamicResource FloatBarForeground}"
-                            Glyph="&#xedd7;" />
+                            Symbol="ChevronLeft" />
                     </Border>
                     <Border
                         x:Name="PptNavigationSidesBtn"
@@ -5250,12 +5165,11 @@
                         CornerRadius="0 0 5 5"
                         MouseDown="Border_MouseDown"
                         MouseUp="GridPPTControlNext_MouseUp">
-                        <ui:FontIcon
+                        <ms:MaterialSymbolIcon
                             Width="26"
                             Height="26"
-                            FontFamily="{StaticResource FluentIconFontFamily}"
                             Foreground="{DynamicResource FloatBarForeground}"
-                            Glyph="&#xedd8;" />
+                            Symbol="ChevronRight" />
                     </Border>
                 </ikw:SimpleStackPanel>
             </Border>
@@ -5281,12 +5195,11 @@
                         CornerRadius="5 5 0 0"
                         MouseDown="Border_MouseDown"
                         MouseUp="GridPPTControlPrevious_MouseUp">
-                        <ui:FontIcon
+                        <ms:MaterialSymbolIcon
                             Width="26"
                             Height="26"
-                            FontFamily="{StaticResource FluentIconFontFamily}"
                             Foreground="{DynamicResource FloatBarForeground}"
-                            Glyph="&#xedd7;" />
+                            Symbol="ChevronLeft" />
                     </Border>
                     <Border
                         Width="40"
@@ -5337,12 +5250,11 @@
                         CornerRadius="0 0 5 5"
                         MouseDown="Border_MouseDown"
                         MouseUp="GridPPTControlNext_MouseUp">
-                        <ui:FontIcon
+                        <ms:MaterialSymbolIcon
                             Width="26"
                             Height="26"
-                            FontFamily="{StaticResource FluentIconFontFamily}"
                             Foreground="{DynamicResource FloatBarForeground}"
-                            Glyph="&#xedd8;" />
+                            Symbol="ChevronRight" />
                     </Border>
                 </ikw:SimpleStackPanel>
             </Border>
@@ -5405,20 +5317,18 @@
                         Margin="0,5,0,5"
                         HorizontalAlignment="Center"
                         Orientation="Horizontal">
-                        <ui:FontIcon
+                        <ms:MaterialSymbolIcon
                             Name="SymbolIconEmoji1"
                             Width="28"
                             Height="22"
-                            FontFamily="{StaticResource FluentIconFontFamily}"
                             Foreground="{DynamicResource FloatBarForeground}"
-                            Glyph="&#xe76e;" />
-                        <ui:FontIcon
+                            Symbol="SentimentSatisfied" />
+                        <ms:MaterialSymbolIcon
                             Name="SymbolIconEmoji2"
                             Width="0"
                             Height="22"
-                            FontFamily="{StaticResource FluentIconFontFamily}"
                             Foreground="{DynamicResource FloatBarForeground}"
-                            Glyph="&#xe899;" />
+                            Symbol="Apps" />
                     </ikw:SimpleStackPanel>
                 </Border>
                 <Border
@@ -5447,13 +5357,12 @@
                                 HorizontalAlignment="Center"
                                 Background="Transparent"
                                 Orientation="Vertical">
-                                <ui:FontIcon
+                                <ms:MaterialSymbolIcon
                                     Width="30"
                                     Height="22"
-                                    FontFamily="{StaticResource FluentIconFontFamily}"
                                     FontSize="16"
                                     Foreground="{DynamicResource FloatBarForeground}"
-                                    Glyph="&#xe8b0;" />
+                                    Symbol="ArrowSelectorTool" />
                                 <TextBlock
                                     x:Name="FloatBarSelectIconTextBlock"
                                     Margin="1,-1,0,0"
@@ -5475,14 +5384,13 @@
                                 HorizontalAlignment="Center"
                                 Background="Transparent"
                                 Orientation="Vertical">
-                                <ui:FontIcon
+                                <ms:MaterialSymbolIcon
                                     x:Name="Icon_Pen"
                                     Width="30"
                                     Height="22"
-                                    FontFamily="{StaticResource FluentIconFontFamily}"
                                     FontSize="16"
                                     Foreground="{DynamicResource FloatBarForeground}"
-                                    Glyph="&#xee56;" />
+                                    Symbol="Stylus" />
                                 <TextBlock
                                     Margin="1,-1,0,0"
                                     FontSize="8"
@@ -5503,13 +5411,12 @@
                                 HorizontalAlignment="Center"
                                 Background="Transparent"
                                 Orientation="Vertical">
-                                <ui:FontIcon
+                                <ms:MaterialSymbolIcon
                                     Width="30"
                                     Height="22"
-                                    FontFamily="{StaticResource FluentIconFontFamily}"
                                     FontSize="16"
                                     Foreground="{DynamicResource FloatBarForeground}"
-                                    Glyph="&#xe74d;" />
+                                    Symbol="Delete" />
                                 <TextBlock
                                     Margin="1,-1,0,0"
                                     FontSize="8"
@@ -5665,14 +5572,13 @@
                                                                             MouseDown="Border_MouseDown"
                                                                             MouseUp="ColorThemeSwitch_MouseUp">
                                                                             <Grid Margin="5">
-                                                                                <ui:FontIcon
+                                                                                <ms:MaterialSymbolIcon
                                                                                     x:Name="ColorThemeSwitchIcon"
                                                                                     Width="26"
                                                                                     Height="26"
                                                                                     VerticalAlignment="Top"
-                                                                                    FontFamily="{StaticResource FluentIconFontFamily}"
                                                                                     Foreground="{DynamicResource FloatBarForeground}"
-                                                                                    Glyph="&#xe706;" />
+                                                                                    Symbol="LightMode" />
                                                                                 <TextBlock
                                                                                     x:Name="ColorThemeSwitchTextBlock"
                                                                                     HorizontalAlignment="Center"
@@ -6063,23 +5969,13 @@
                                     HorizontalAlignment="Center"
                                     Background="Transparent"
                                     Orientation="Vertical">
-                                    <ui:FontIcon
+                                    <ms:MaterialSymbolIcon
                                         x:Name="Icon_Eraser1"
                                         Width="30"
                                         Height="22"
-                                        FontFamily="{StaticResource FluentIconFontFamily}"
                                         FontSize="16"
                                         Foreground="{DynamicResource FloatBarForeground}"
-                                        Glyph="&#xe75c;" />
-                                    <ui:FontIcon
-                                        x:Name="Icon_Eraser2"
-                                        Width="20"
-                                        Height="22"
-                                        Margin="5,-22,0,-8"
-                                        FontFamily="{StaticResource FluentIconFontFamily}"
-                                        FontSize="12"
-                                        Foreground="{DynamicResource FloatBarForeground}"
-                                        Glyph="&#xf0b6;" />
+                                        Symbol="InkEraser" />
                                     <TextBlock
                                         Margin="1,-1,0,0"
                                         FontSize="8"
@@ -6100,23 +5996,13 @@
                                     HorizontalAlignment="Center"
                                     Background="Transparent"
                                     Orientation="Vertical">
-                                    <ui:FontIcon
+                                    <ms:MaterialSymbolIcon
                                         x:Name="Icon_EraserByStrokes1"
                                         Width="30"
                                         Height="22"
-                                        FontFamily="{StaticResource FluentIconFontFamily}"
                                         FontSize="16"
                                         Foreground="{DynamicResource FloatBarForeground}"
-                                        Glyph="&#xe75c;" />
-                                    <ui:FontIcon
-                                        x:Name="Icon_EraserByStrokes2"
-                                        Width="10"
-                                        Height="22"
-                                        Margin="12,-22,0,-8"
-                                        FontFamily="{StaticResource FluentIconFontFamily}"
-                                        FontSize="8"
-                                        Foreground="{DynamicResource FloatBarForeground}"
-                                        Glyph="&#xf128;" />
+                                        Symbol="InkEraser" />
                                     <TextBlock
                                         Margin="1,-1,0,0"
                                         FontSize="8"
@@ -6137,23 +6023,13 @@
                                     HorizontalAlignment="Center"
                                     Background="Transparent"
                                     Orientation="Vertical">
-                                    <ui:FontIcon
+                                    <ms:MaterialSymbolIcon
                                         x:Name="Icon_Select1"
                                         Width="30"
                                         Height="22"
-                                        FontFamily="{StaticResource FluentIconFontFamily}"
                                         FontSize="16"
                                         Foreground="{DynamicResource FloatBarForeground}"
-                                        Glyph="&#xe958;" />
-                                    <ui:FontIcon
-                                        x:Name="Icon_Select2"
-                                        Width="10"
-                                        Height="22"
-                                        Margin="6,-18,0,-8"
-                                        FontFamily="{StaticResource FluentIconFontFamily}"
-                                        FontSize="10"
-                                        Foreground="{DynamicResource FloatBarForeground}"
-                                        Glyph="&#xf8af;" />
+                                        Symbol="LassoSelect" />
                                     <TextBlock
                                         Margin="1,-1,0,0"
                                         FontSize="8"
@@ -6173,13 +6049,12 @@
                                     HorizontalAlignment="Center"
                                     Background="Transparent"
                                     Orientation="Vertical">
-                                    <ui:FontIcon
+                                    <ms:MaterialSymbolIcon
                                         Width="30"
                                         Height="22"
-                                        FontFamily="{StaticResource FluentIconFontFamily}"
                                         FontSize="16"
                                         Foreground="{DynamicResource FloatBarForeground}"
-                                        Glyph="&#xf158;" />
+                                        Symbol="Shapes" />
                                     <TextBlock
                                         Margin="1,-1,0,0"
                                         FontSize="8"
@@ -6213,16 +6088,15 @@
                                                     FontWeight="Bold"
                                                     Foreground="{DynamicResource FloatBarForeground}"
                                                     Text="图形(第一行支持长按保持选中)" />
-                                                <ui:FontIcon
+                                                <ms:MaterialSymbolIcon
                                                     x:Name="BorderDrawShapePin"
                                                     Width="16"
                                                     Height="16"
                                                     Margin="22,-1,0,-1"
                                                     VerticalAlignment="Center"
-                                                    FontFamily="{StaticResource FluentIconFontFamily}"
                                                     FontSize="16"
                                                     Foreground="{DynamicResource FloatBarForeground}"
-                                                    Glyph="&#xe718;"
+                                                    Symbol="Keep"
                                                     MouseDown="Border_MouseDown"
                                                     MouseUp="SymbolIconPinBorderDrawShape_MouseUp" />
                                             </ikw:SimpleStackPanel>
@@ -6434,13 +6308,12 @@
                                     HorizontalAlignment="Center"
                                     Background="Transparent"
                                     Orientation="Vertical">
-                                    <ui:FontIcon
+                                    <ms:MaterialSymbolIcon
                                         Width="30"
                                         Height="22"
-                                        FontFamily="{StaticResource FluentIconFontFamily}"
                                         FontSize="16"
                                         Foreground="{DynamicResource FloatBarForeground}"
-                                        Glyph="&#xee71;" />
+                                        Symbol="ImageArrowUp" />
                                     <TextBlock
                                         Margin="-0.75,-1,0,0"
                                         FontSize="8"
@@ -6455,46 +6328,19 @@
                                 Height="32"
                                 Padding="0"
                                 BorderThickness="0"
-                                Click="BtnMediaInsert_Click">
-                                <ikw:SimpleStackPanel
-                                    HorizontalAlignment="Center"
-                                    Background="Transparent"
-                                    Orientation="Vertical">
-                                    <ui:FontIcon
-                                        Width="30"
-                                        Height="22"
-                                        FontFamily="{StaticResource FluentIconFontFamily}"
-                                        FontSize="16"
-                                        Foreground="{DynamicResource FloatBarForeground}"
-                                        Glyph="&#xee71;" />
-                                    <TextBlock
-                                        Margin="-0.75,-1,0,0"
-                                        FontSize="8"
-                                        Foreground="{DynamicResource FloatBarForeground}"
-                                        Text="插入视频"
-                                        TextAlignment="Center"
-                                        Visibility="{Binding ElementName=FloatBarSelectIconTextBlock, Path=Visibility}" />
-                                </ikw:SimpleStackPanel>
-                            </Button>
-                            <Button
-                                Width="30"
-                                Height="32"
-                                Padding="0"
-                                BorderThickness="0"
                                 Click="SymbolIconUndo_Click">
                                 <ikw:SimpleStackPanel
                                     HorizontalAlignment="Center"
                                     Background="Transparent"
                                     Orientation="Vertical">
-                                    <ui:FontIcon
+                                    <ms:MaterialSymbolIcon
                                         x:Name="Icon_Undo"
                                         Width="30"
                                         Height="22"
                                         Margin="0,2,0,-2"
-                                        FontFamily="{StaticResource FluentIconFontFamily}"
                                         FontSize="16"
                                         Foreground="{DynamicResource FloatBarForeground}"
-                                        Glyph="&#xe7a7;"
+                                        Symbol="Undo"
                                         IsEnabled="False"
                                         IsEnabledChanged="Element_IsEnabledChanged"
                                         Opacity="0.35" />
@@ -6518,15 +6364,14 @@
                                     HorizontalAlignment="Center"
                                     Background="Transparent"
                                     Orientation="Vertical">
-                                    <ui:FontIcon
+                                    <ms:MaterialSymbolIcon
                                         x:Name="Icon_Redo"
                                         Width="30"
                                         Height="22"
                                         Margin="0,2,0,-2"
-                                        FontFamily="{StaticResource FluentIconFontFamily}"
                                         FontSize="16"
                                         Foreground="{DynamicResource FloatBarForeground}"
-                                        Glyph="&#xe7a6;"
+                                        Symbol="Redo"
                                         IsEnabled="False"
                                         IsEnabledChanged="Element_IsEnabledChanged"
                                         Opacity="0.35" />
@@ -6551,22 +6396,20 @@
                                     HorizontalAlignment="Center"
                                     Background="Transparent"
                                     Orientation="Vertical">
-                                    <ui:FontIcon
+                                    <ms:MaterialSymbolIcon
                                         Width="30"
                                         Height="22"
                                         Margin="-5,0,-2,0"
-                                        FontFamily="{StaticResource FluentIconFontFamily}"
                                         FontSize="16"
                                         Foreground="{DynamicResource FloatBarForeground}"
-                                        Glyph="&#xe8b0;" />
-                                    <ui:FontIcon
+                                        Symbol="ArrowSelectorTool" />
+                                    <ms:MaterialSymbolIcon
                                         Width="15"
                                         Height="22"
                                         Margin="10,-25,0,-10"
-                                        FontFamily="{StaticResource FluentIconFontFamily}"
                                         FontSize="12"
                                         Foreground="{DynamicResource FloatBarForeground}"
-                                        Glyph="&#xe74d;" />
+                                        Symbol="Delete" />
                                     <TextBlock
                                         Margin="1,-1,0,0"
                                         FontSize="8"
@@ -6595,14 +6438,13 @@
                                         HorizontalAlignment="Center"
                                         Background="Transparent"
                                         Orientation="Vertical">
-                                        <ui:FontIcon
+                                        <ms:MaterialSymbolIcon
                                             Width="30"
                                             Height="22"
                                             Margin="0,0,0,-2"
-                                            FontFamily="{StaticResource FluentIconFontFamily}"
                                             FontSize="16"
                                             Foreground="{DynamicResource FloatBarForeground}"
-                                            Glyph="&#xe929;" />
+                                            Symbol="PresentToAll" />
                                         <TextBlock
                                             Margin="0,0,-1,-1"
                                             FontSize="8"
@@ -6623,13 +6465,12 @@
                                     HorizontalAlignment="Center"
                                     Background="Transparent"
                                     Orientation="Vertical">
-                                    <ui:FontIcon
+                                    <ms:MaterialSymbolIcon
                                         Width="30"
                                         Height="22"
-                                        FontFamily="{StaticResource FluentIconFontFamily}"
                                         FontSize="16"
                                         Foreground="{DynamicResource FloatBarForeground}"
-                                        Glyph="&#xe8a9;" />
+                                        Symbol="GridView" />
                                     <TextBlock
                                         Margin="0,-1,0,0"
                                         FontSize="8"
@@ -6651,13 +6492,12 @@
                                     HorizontalAlignment="Center"
                                     Background="Transparent"
                                     Orientation="Vertical">
-                                    <ui:FontIcon
+                                    <ms:MaterialSymbolIcon
                                         Width="30"
                                         Height="22"
-                                        FontFamily="{StaticResource FluentIconFontFamily}"
                                         FontSize="16"
                                         Foreground="{DynamicResource FloatBarForeground}"
-                                        Glyph="&#xed1a;" />
+                                        Symbol="VisibilityOff" />
                                     <TextBlock
                                         Margin="0,-1,0,0"
                                         FontSize="8"
@@ -6703,13 +6543,12 @@
                                                         Width="40"
                                                         Height="40"
                                                         Orientation="Vertical">
-                                                        <ui:FontIcon
+                                                        <ms:MaterialSymbolIcon
                                                             Width="22"
                                                             Height="22"
                                                             Margin="0,4,0,1"
-                                                            FontFamily="{StaticResource FluentIconFontFamily}"
                                                             Foreground="{DynamicResource FloatBarForeground}"
-                                                            Glyph="&#xea8f;" />
+                                                            Symbol="Timer" />
                                                         <Label
                                                             HorizontalAlignment="Center"
                                                             Content="倒计时"
@@ -6727,13 +6566,12 @@
                                                         Width="40"
                                                         Height="40"
                                                         Orientation="Vertical">
-                                                        <ui:FontIcon
+                                                        <ms:MaterialSymbolIcon
                                                             Width="22"
                                                             Height="22"
                                                             Margin="0,4,0,1"
-                                                            FontFamily="{StaticResource FluentIconFontFamily}"
                                                             Foreground="{DynamicResource FloatBarForeground}"
-                                                            Glyph="&#xe8b1;" />
+                                                            Symbol="Shuffle" />
                                                         <Label
                                                             HorizontalAlignment="Center"
                                                             Content="随机抽选"
@@ -6751,13 +6589,12 @@
                                                         Width="40"
                                                         Height="40"
                                                         Orientation="Vertical">
-                                                        <ui:FontIcon
+                                                        <ms:MaterialSymbolIcon
                                                             Width="22"
                                                             Height="22"
                                                             Margin="0,4,0,1"
-                                                            FontFamily="{StaticResource FluentIconFontFamily}"
                                                             Foreground="{DynamicResource FloatBarForeground}"
-                                                            Glyph="&#xe8b1;" />
+                                                            Symbol="Shuffle" />
                                                         <Border
                                                             Width="9"
                                                             Height="9"
@@ -6794,13 +6631,12 @@
                                                         Width="40"
                                                         Height="40"
                                                         Orientation="Vertical">
-                                                        <ui:FontIcon
+                                                        <ms:MaterialSymbolIcon
                                                             Width="22"
                                                             Height="22"
                                                             Margin="0,4,0,1"
-                                                            FontFamily="{StaticResource FluentIconFontFamily}"
                                                             Foreground="{DynamicResource FloatBarForeground}"
-                                                            Glyph="&#xe74e;" />
+                                                            Symbol="Save" />
                                                         <Label
                                                             HorizontalAlignment="Center"
                                                             Content="保存墨迹"
@@ -6818,13 +6654,12 @@
                                                         Width="40"
                                                         Height="40"
                                                         Orientation="Vertical">
-                                                        <ui:FontIcon
+                                                        <ms:MaterialSymbolIcon
                                                             Width="22"
                                                             Height="22"
                                                             Margin="0,4,-2,1"
-                                                            FontFamily="{StaticResource FluentIconFontFamily}"
                                                             Foreground="{DynamicResource FloatBarForeground}"
-                                                            Glyph="&#xed25;" />
+                                                            Symbol="FolderOpen" />
                                                         <Label
                                                             HorizontalAlignment="Center"
                                                             Content="打开墨迹"
@@ -6842,13 +6677,12 @@
                                                         Width="40"
                                                         Height="40"
                                                         Orientation="Vertical">
-                                                        <ui:FontIcon
+                                                        <ms:MaterialSymbolIcon
                                                             Width="22"
                                                             Height="22"
                                                             Margin="0,4,0,1"
-                                                            FontFamily="{StaticResource FluentIconFontFamily}"
                                                             Foreground="{DynamicResource FloatBarForeground}"
-                                                            Glyph="&#xec57;" />
+                                                            Symbol="PlayCircle" />
                                                         <Label
                                                             HorizontalAlignment="Center"
                                                             Content="播放墨迹"
@@ -6868,13 +6702,12 @@
                                                         Width="40"
                                                         Height="40"
                                                         Orientation="Vertical">
-                                                        <ui:FontIcon
+                                                        <ms:MaterialSymbolIcon
                                                             Width="22"
                                                             Height="22"
                                                             Margin="0,4,0,1"
-                                                            FontFamily="{StaticResource FluentIconFontFamily}"
                                                             Foreground="{DynamicResource FloatBarForeground}"
-                                                            Glyph="&#xe722;" />
+                                                            Symbol="PhotoCamera" />
                                                         <Label
                                                             HorizontalAlignment="Center"
                                                             Content="截屏"
@@ -6892,13 +6725,12 @@
                                                         Width="40"
                                                         Height="40"
                                                         Orientation="Vertical">
-                                                        <ui:FontIcon
+                                                        <ms:MaterialSymbolIcon
                                                             Width="22"
                                                             Height="22"
                                                             Margin="0,4,0,1"
-                                                            FontFamily="{StaticResource FluentIconFontFamily}"
                                                             Foreground="{DynamicResource FloatBarForeground}"
-                                                            Glyph="&#xe82d;" />
+                                                            Symbol="MenuBook" />
                                                         <Label
                                                             HorizontalAlignment="Center"
                                                             Content="指南"
@@ -6916,13 +6748,12 @@
                                                         Width="40"
                                                         Height="40"
                                                         Orientation="Vertical">
-                                                        <ui:FontIcon
+                                                        <ms:MaterialSymbolIcon
                                                             Width="22"
                                                             Height="22"
                                                             Margin="0,4,0,1"
-                                                            FontFamily="{StaticResource FluentIconFontFamily}"
                                                             Foreground="{DynamicResource FloatBarForeground}"
-                                                            Glyph="&#xe713;" />
+                                                            Symbol="Settings" />
                                                         <Label
                                                             HorizontalAlignment="Center"
                                                             Content="设置"
@@ -6956,14 +6787,13 @@
                         BorderThickness="0"
                         Click="TwoFingerGestureBorder_Click">
                         <ikw:SimpleStackPanel>
-                            <ui:FontIcon
+                            <ms:MaterialSymbolIcon
                                 x:Name="EnableTwoFingerGestureBtn"
                                 Width="34"
                                 Height="22"
-                                FontFamily="{StaticResource FluentIconFontFamily}"
-                                FontSize="20"
+                                FontSize="16"
                                 Foreground="{DynamicResource FloatBarForeground}"
-                                Glyph="&#xf271;"
+                                Symbol="HandGesture"
                                 Opacity="0.5" />
                             <TextBlock
                                 Margin="0,-2,0,-1"
@@ -7005,14 +6835,13 @@
                                     VerticalAlignment="Center"
                                     Orientation="Horizontal"
                                     Spacing="8">
-                                    <ui:FontIcon
+                                    <ms:MaterialSymbolIcon
                                         Width="20"
                                         Height="20"
                                         Margin="0,4,0,2"
-                                        FontFamily="{StaticResource FluentIconFontFamily}"
                                         FontSize="16"
                                         Foreground="{DynamicResource FloatBarForeground}"
-                                        Glyph="&#xe716;" />
+                                        Symbol="Group" />
                                     <Label
                                         VerticalAlignment="Center"
                                         Content="多指书写"
@@ -7036,14 +6865,13 @@
                                     Opacity="{Binding ElementName=TwoFingerGestureSimpleStackPanel, Path=Opacity}"
                                     Orientation="Horizontal"
                                     Spacing="8">
-                                    <ui:FontIcon
+                                    <ms:MaterialSymbolIcon
                                         Width="20"
                                         Height="20"
                                         Margin="0,4,0,2"
-                                        FontFamily="{StaticResource FluentIconFontFamily}"
                                         FontSize="16"
                                         Foreground="{DynamicResource FloatBarForeground}"
-                                        Glyph="&#xe7c2;" />
+                                        Symbol="DragPan" />
                                     <Label
                                         VerticalAlignment="Center"
                                         Content="双指移动"
@@ -7066,14 +6894,13 @@
                                     Opacity="{Binding ElementName=TwoFingerGestureSimpleStackPanel, Path=Opacity}"
                                     Orientation="Horizontal"
                                     Spacing="8">
-                                    <ui:FontIcon
+                                    <ms:MaterialSymbolIcon
                                         Width="20"
                                         Height="20"
                                         Margin="0,4,0,2"
-                                        FontFamily="{StaticResource FluentIconFontFamily}"
                                         FontSize="16"
                                         Foreground="{DynamicResource FloatBarForeground}"
-                                        Glyph="&#xe740;" />
+                                        Symbol="OpenInFull" />
                                     <Label
                                         VerticalAlignment="Center"
                                         Content="双指缩放"
@@ -7096,14 +6923,13 @@
                                     Opacity="{Binding ElementName=TwoFingerGestureSimpleStackPanel, Path=Opacity}"
                                     Orientation="Horizontal"
                                     Spacing="8">
-                                    <ui:FontIcon
+                                    <ms:MaterialSymbolIcon
                                         Width="20"
                                         Height="20"
                                         Margin="0,4,0,2"
-                                        FontFamily="{StaticResource FluentIconFontFamily}"
                                         FontSize="16"
                                         Foreground="{DynamicResource FloatBarForeground}"
-                                        Glyph="&#xe7ad;" />
+                                        Symbol="RotateRight" />
                                     <Label
                                         VerticalAlignment="Center"
                                         Content="双指旋转"

@@ -187,12 +187,23 @@ namespace Ink_Canvas
                     EraserByStrokes_Icon.Background = null;
                     BoardEraserByStrokes.Background = (Brush)Application.Current.FindResource("BoardBarBackground");
                     BoardEraserByStrokes.Opacity = 1;
+
+                    SetIconsFilled(Pen_Icon, false);
+                    SetIconsFilled(BoardPen, false);
+                    SetIconsFilled(Eraser_Icon, false);
+                    SetIconsFilled(BoardEraser, false);
+                    SetIconsFilled(SymbolIconSelect, false);
+                    SetIconsFilled(BoardSelect, false);
+                    SetIconsFilled(EraserByStrokes_Icon, false);
+                    SetIconsFilled(BoardEraserByStrokes, false);
                 }
                 if (mode == "pen" || mode == "color")
                 {
                     Pen_Icon.Background = new ImageBrush(new BitmapImage(new Uri("pack://application:,,,/Resources/Icons-png/check-box-background.png"))) { Opacity = 0.5 };
                     BoardPen.Background = new ImageBrush(new BitmapImage(new Uri("pack://application:,,,/Resources/Icons-png/check-box-background.png"))) { Opacity = 0.5 };
                     BoardPen.Opacity = 0.99;
+                    SetIconsFilled(Pen_Icon, true);
+                    SetIconsFilled(BoardPen, true);
                 }
                 else
                 {
@@ -201,18 +212,24 @@ namespace Ink_Canvas
                         Eraser_Icon.Background = new ImageBrush(new BitmapImage(new Uri("pack://application:,,,/Resources/Icons-png/check-box-background.png"))) { Opacity = 0.5 };
                         BoardEraser.Background = new ImageBrush(new BitmapImage(new Uri("pack://application:,,,/Resources/Icons-png/check-box-background.png"))) { Opacity = 0.5 };
                         BoardEraser.Opacity = 0.99;
+                        SetIconsFilled(Eraser_Icon, true);
+                        SetIconsFilled(BoardEraser, true);
                     }
                     else if (mode == "eraserByStrokes")
                     {
                         EraserByStrokes_Icon.Background = new ImageBrush(new BitmapImage(new Uri("pack://application:,,,/Resources/Icons-png/check-box-background.png"))) { Opacity = 0.5 };
                         BoardEraserByStrokes.Background = new ImageBrush(new BitmapImage(new Uri("pack://application:,,,/Resources/Icons-png/check-box-background.png"))) { Opacity = 0.5 };
                         BoardEraserByStrokes.Opacity = 0.99;
+                        SetIconsFilled(EraserByStrokes_Icon, true);
+                        SetIconsFilled(BoardEraserByStrokes, true);
                     }
                     else if (mode == "select")
                     {
                         BoardSelect.Background = new ImageBrush(new BitmapImage(new Uri("pack://application:,,,/Resources/Icons-png/check-box-background.png"))) { Opacity = 0.5 };
                         SymbolIconSelect.Background = new ImageBrush(new BitmapImage(new Uri("pack://application:,,,/Resources/Icons-png/check-box-background.png"))) { Opacity = 0.5 };
                         SymbolIconSelect.Opacity = 0.99;
+                        SetIconsFilled(SymbolIconSelect, true);
+                        SetIconsFilled(BoardSelect, true);
                     }
                 }
 
@@ -224,6 +241,21 @@ namespace Ink_Canvas
             }
             await Task.Delay(150);
             isHidingSubPanelsWhenInking = false;
+        }
+
+        private static void SetIconsFilled(DependencyObject root, bool isFilled)
+        {
+            if (root == null) return;
+            if (root is MaterialSymbols.MaterialSymbolIcon icon)
+            {
+                icon.IsFilled = isFilled;
+                return;
+            }
+            int count = VisualTreeHelper.GetChildrenCount(root);
+            for (int i = 0; i < count; i++)
+            {
+                SetIconsFilled(VisualTreeHelper.GetChild(root, i), isFilled);
+            }
         }
 
         private void SymbolIconUndo_Click(object sender, RoutedEventArgs e)

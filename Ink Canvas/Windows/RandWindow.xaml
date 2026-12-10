@@ -1,4 +1,5 @@
-﻿<Window
+<Window
+    xmlns:ms="clr-namespace:MaterialSymbols;assembly=MaterialSymbols"
     x:Class="Ink_Canvas.RandWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -72,13 +73,12 @@
                             <DropShadowEffect BlurRadius="3" Direction="0" Opacity="0.15" ShadowDepth="0" />
                         </Border.Effect>
                         <Viewbox>
-                            <ui:FontIcon
+                            <ms:MaterialSymbolIcon
                                 Width="80"
                                 Height="80"
-                                FontFamily="{StaticResource FluentIconFontFamily}"
                                 FontSize="36"
                                 Foreground="{DynamicResource PopupWindowForeground}"
-                                Glyph="&#xecc9;" />
+                                Symbol="KeyboardArrowDown" />
                         </Viewbox>
                     </Border>
                     <TextBlock
@@ -101,13 +101,12 @@
                             <DropShadowEffect BlurRadius="3" Direction="0" Opacity="0.15" ShadowDepth="0" />
                         </Border.Effect>
                         <Viewbox>
-                            <ui:FontIcon
+                            <ms:MaterialSymbolIcon
                                 Width="80"
                                 Height="80"
-                                FontFamily="{StaticResource FluentIconFontFamily}"
                                 FontSize="36"
                                 Foreground="{DynamicResource PopupWindowForeground}"
-                                Glyph="&#xecc8;" />
+                                Symbol="KeyboardArrowUp" />
                         </Viewbox>
                     </Border>
                 </StackPanel>
@@ -119,13 +118,12 @@
                         CornerRadius="10"
                         MouseUp="BorderBtnRand_MouseUp">
                         <ikw:SimpleStackPanel Margin="3,0" HorizontalAlignment="Center" Orientation="Horizontal" Spacing="10">
-                            <ui:FontIcon
+                            <ms:MaterialSymbolIcon
                                 Width="40"
                                 Height="40"
-                                FontFamily="{StaticResource FluentIconFontFamily}"
                                 FontSize="30"
                                 Foreground="White"
-                                Glyph="&#xe77b;" />
+                                Symbol="Person" />
                             <TextBlock
                                 Margin="-1,-1,4,0"
                                 VerticalAlignment="Center"
@@ -141,13 +139,12 @@
                         CornerRadius="10"
                         Visibility="Collapsed">
                         <ikw:SimpleStackPanel Margin="3,0" HorizontalAlignment="Center" Orientation="Horizontal" Spacing="10">
-                            <ui:FontIcon
+                            <ms:MaterialSymbolIcon
                                 Width="40"
                                 Height="40"
-                                FontFamily="{StaticResource FluentIconFontFamily}"
                                 FontSize="30"
                                 Foreground="White"
-                                Glyph="&#xe77b;" />
+                                Symbol="Person" />
                             <TextBlock
                                 Margin="-1,-1,4,0"
                                 VerticalAlignment="Center"
@@ -173,13 +170,12 @@
                 </Border.Effect>
                 <ikw:SimpleStackPanel HorizontalAlignment="Center" Orientation="Horizontal">
                     <Viewbox Margin="15,10,10,10">
-                        <ui:FontIcon
+                        <ms:MaterialSymbolIcon
                             Width="20"
                             Height="20"
-                            FontFamily="{StaticResource FluentIconFontFamily}"
                             FontSize="18"
                             Foreground="{DynamicResource PopupWindowForeground}"
-                            Glyph="&#xe716;" />
+                            Symbol="Group" />
                     </Viewbox>
                     <TextBlock
                         Name="TextBlockPeopleCount"
@@ -204,13 +200,12 @@
                     <DropShadowEffect BlurRadius="3" Direction="0" Opacity="0.1" ShadowDepth="0" />
                 </Border.Effect>
                 <Viewbox>
-                    <ui:FontIcon
+                    <ms:MaterialSymbolIcon
                         Width="80"
                         Height="80"
-                        FontFamily="{StaticResource FluentIconFontFamily}"
                         FontSize="36"
                         Foreground="White"
-                        Glyph="&#xf78a;" />
+                        Symbol="Close" />
                 </Viewbox>
             </Border>
         </Grid>

@@ -194,8 +194,10 @@ namespace Ink_Canvas
                 BorderPenColorOrange.Background = new SolidColorBrush(Color.FromRgb(249, 115, 22));
                 BoardBorderPenColorOrange.Background = new SolidColorBrush(Color.FromRgb(249, 115, 22));
 
-                ColorThemeSwitchIcon.Glyph = "\uE708";
-                BoardColorThemeSwitchIcon.Glyph = "\uE708";
+                ColorThemeSwitchIcon.Symbol = MaterialSymbols.MaterialSymbol.DarkMode;
+                BoardColorThemeSwitchIcon.Symbol = MaterialSymbols.MaterialSymbol.DarkMode;
+                ColorThemeSwitchIcon.IsFilled = true;
+                BoardColorThemeSwitchIcon.IsFilled = true;
                 ColorThemeSwitchTextBlock.Text = "暗系";
             }
             else
@@ -223,8 +225,10 @@ namespace Ink_Canvas
                 BoardBorderPenColorOrange.Background = new SolidColorBrush(Color.FromRgb(234, 88, 12));
 
 
-                ColorThemeSwitchIcon.Glyph = "\uE706";
-                BoardColorThemeSwitchIcon.Glyph = "\uE706";
+                ColorThemeSwitchIcon.Symbol = MaterialSymbols.MaterialSymbol.LightMode;
+                BoardColorThemeSwitchIcon.Symbol = MaterialSymbols.MaterialSymbol.LightMode;
+                ColorThemeSwitchIcon.IsFilled = false;
+                BoardColorThemeSwitchIcon.IsFilled = false;
                 ColorThemeSwitchTextBlock.Text = "亮系";
             }
             if (drawingAttributes != null && isLoaded)

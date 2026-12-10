@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Ink;
@@ -20,6 +21,19 @@ namespace Ink_Canvas.Helpers
         /// DynamicStrokeHelper 将相对倍率 scale (0.08 ~ 1.20) 编码为 PressureFactor = scale / PressureToScaleFactor。
         /// </summary>
         public const double PressureToScaleFactor = 1.5;
+
+        private static readonly ConcurrentDictionary<Color, SolidColorBrush> _brushCache =
+            new ConcurrentDictionary<Color, SolidColorBrush>();
+
+        public static SolidColorBrush GetFrozenBrush(Color color)
+        {
+            return _brushCache.GetOrAdd(color, c =>
+            {
+                var b = new SolidColorBrush(c);
+                if (b.CanFreeze) b.Freeze();
+                return b;
+            });
+        }
 
         private StreamGeometry _cachedGeometry;
         private int _cachedPointCount = -1;
@@ -72,8 +86,7 @@ namespace Ink_Canvas.Helpers
             if (pts == null || pts.Count == 0) return;
 
             double baseDiameter = Math.Max(1.0, (drawingAttributes.Width + drawingAttributes.Height) * 0.5);
-            Brush brush = new SolidColorBrush(drawingAttributes.Color);
-            if (brush.CanFreeze) brush.Freeze();
+            Brush brush = GetFrozenBrush(drawingAttributes.Color);
 
             if (pts.Count == 1)
             {

@@ -113,7 +113,7 @@ namespace Ink_Canvas
                 {
                     _dynamicRibbonRenderer = new DynamicRibbonRenderer(
                         inkCanvas,
-                        () => Settings.Canvas.InkStyle == 3 && inkColor <= 100 && drawingShapeMode == 0 && !forceEraser);
+                        () => Settings.Canvas.InkStyle == 0 && inkColor <= 100 && drawingShapeMode == 0 && !forceEraser);
                     inkCanvas.SetDynamicRenderer(_dynamicRibbonRenderer);
                 }
 
@@ -150,6 +150,12 @@ namespace Ink_Canvas
         {
             var inkCanvas1 = sender as InkCanvas;
             if (inkCanvas1 == null) return;
+            bool isInk = inkCanvas1.EditingMode == InkCanvasEditingMode.Ink;
+            _dynamicRibbonRenderer?.SetInkMode(isInk);
+            if (!isInk)
+            {
+                _dynamicRibbonRenderer?.CancelActiveStrokes();
+            }
             if (Settings.Canvas.IsShowCursor)
             {
                 if (inkCanvas1.EditingMode == InkCanvasEditingMode.Ink || drawingShapeMode != 0)

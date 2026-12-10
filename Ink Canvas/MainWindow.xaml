@@ -1397,10 +1397,10 @@
                                                                         ui:ThemeManager.RequestedTheme="{DynamicResource BoardTheme}"
                                                                         SelectedIndex="0"
                                                                         SelectionChanged="ComboBoxPenStyle_SelectionChanged">
+                                                                        <ComboBoxItem Content="实时笔锋" />
                                                                         <ComboBoxItem Content="点集笔锋" />
                                                                         <ComboBoxItem Content="速率笔锋" />
                                                                         <ComboBoxItem Content="关闭笔锋" />
-                                                                        <ComboBoxItem Content="动态笔锋" />
                                                                     </ComboBox>
                                                                 </ikw:SimpleStackPanel>
                                                                 <ikw:SimpleStackPanel
@@ -5570,10 +5570,10 @@
                                                                         VerticalAlignment="Center"
                                                                         SelectedIndex="0"
                                                                         SelectionChanged="ComboBoxPenStyle_SelectionChanged">
+                                                                        <ComboBoxItem Content="实时笔锋" />
                                                                         <ComboBoxItem Content="点集笔锋" />
                                                                         <ComboBoxItem Content="速率笔锋" />
                                                                         <ComboBoxItem Content="关闭笔锋" />
-                                                                        <ComboBoxItem Content="动态笔锋" />
                                                                     </ComboBox>
                                                                 </ikw:SimpleStackPanel>
                                                                 <ikw:SimpleStackPanel

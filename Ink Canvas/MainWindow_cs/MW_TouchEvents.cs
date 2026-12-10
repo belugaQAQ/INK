@@ -90,7 +90,7 @@ namespace Ink_Canvas
 
             TouchDownPointsList[e.StylusDevice.Id] = InkCanvasEditingMode.None;
 
-            if (Settings.Canvas.InkStyle == 3 && inkColor <= 100 && e.StylusDevice.TabletDevice.Type != TabletDeviceType.Stylus)
+            if (Settings.Canvas.InkStyle == 0 && inkColor <= 100 && e.StylusDevice.TabletDevice.Type != TabletDeviceType.Stylus)
             {
                 try
                 {
@@ -143,9 +143,10 @@ namespace Ink_Canvas
                         if (strokeVisual.Stroke != null)
                         {
                             inkCanvas.Strokes.Add(strokeVisual.Stroke);
-                            await Task.Delay(5); // 避免渲染墨迹完成前预览墨迹被删除导致墨迹闪烁
-                            inkCanvas.Children.Remove(GetVisualCanvas(e.StylusDevice.Id));
                             inkCanvas_StrokeCollected(inkCanvas, new InkCanvasStrokeCollectedEventArgs(strokeVisual.Stroke));
+                            await Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.Render);
+                            await Task.Delay(16); // 等待渲染墨迹完成前预览墨迹不被删除，避免闪烁
+                            inkCanvas.Children.Remove(GetVisualCanvas(e.StylusDevice.Id));
                         }
                         else
                         {
@@ -192,15 +193,22 @@ namespace Ink_Canvas
                 var stylusPointCollection = e.GetStylusPoints(this);
                 if (DynamicStrokeSessionList.TryGetValue(e.StylusDevice.Id, out var session))
                 {
-                    StylusPointCollection latestPreview = null;
+                    DynamicPreviewFrame? latestFrame = null;
                     foreach (var stylusPoint in stylusPointCollection)
                     {
-                        var preview = session.MoveAndBuildPreview(new Point(stylusPoint.X, stylusPoint.Y), stylusPoint.PressureFactor);
-                        if (preview != null) latestPreview = preview;
+                        var frame = session.MoveAndBuildPreviewFrame(new Point(stylusPoint.X, stylusPoint.Y), stylusPoint.PressureFactor);
+                        if (frame.HasValue)
+                        {
+                            if (frame.Value.FrozenChunk != null && frame.Value.FrozenChunk.Count > 0)
+                            {
+                                strokeVisual.UpdatePreview(new DynamicPreviewFrame(frame.Value.FrozenChunk, null));
+                            }
+                            latestFrame = frame;
+                        }
                     }
-                    if (latestPreview != null)
+                    if (latestFrame.HasValue && latestFrame.Value.TailPoints != null)
                     {
-                        strokeVisual.ReplaceAndRedraw(latestPreview);
+                        strokeVisual.UpdatePreview(new DynamicPreviewFrame(null, latestFrame.Value.TailPoints));
                     }
                 }
                 else
@@ -222,7 +230,7 @@ namespace Ink_Canvas
                 return visual;
             }
 
-            bool useRibbon = Settings.Canvas.InkStyle == 3 && inkColor <= 100;
+            bool useRibbon = Settings.Canvas.InkStyle == 0 && inkColor <= 100;
             var strokeVisual = new StrokeVisual(inkCanvas.DefaultDrawingAttributes.Clone(), useRibbon);
             StrokeVisualList[id] = strokeVisual;
             var visualCanvas = new VisualCanvas(strokeVisual);
@@ -264,7 +272,7 @@ namespace Ink_Canvas
         private bool ShouldHandleMouseRealtimeDynamicStroke(MouseEventArgs e)
         {
             return e.StylusDevice == null
-                && Settings.Canvas.InkStyle == 3
+                && Settings.Canvas.InkStyle == 0
                 && inkColor <= 100
                 && drawingShapeMode == 0
                 && !forceEraser
@@ -319,10 +327,10 @@ namespace Ink_Canvas
             try
             {
                 Point pos = e.GetPosition(inkCanvas);
-                var previewPoints = _mouseDynamicSession.MoveAndBuildPreview(pos, -1f);
-                if (previewPoints != null)
+                var frame = _mouseDynamicSession.MoveAndBuildPreviewFrame(pos, -1f);
+                if (frame.HasValue)
                 {
-                    _mouseStrokeVisual.ReplaceAndRedraw(previewPoints);
+                    _mouseStrokeVisual.UpdatePreview(frame.Value);
                 }
                 e.Handled = true;
             }
@@ -510,14 +518,16 @@ namespace Ink_Canvas
                 {
                     lastInkCanvasEditingMode = inkCanvas.EditingMode;
                     inkCanvas.EditingMode = InkCanvasEditingMode.None;
+                    _dynamicRibbonRenderer?.SetInkMode(false);
+                    _dynamicRibbonRenderer?.CancelActiveStrokes();
                 }
             }
         }
 
         private void inkCanvas_PreviewTouchUp(object sender, TouchEventArgs e)
         {
-            //手势完成后切回之前的状态
-            if (dec.Count > 1)
+            //手势完成后切回之前的状态（多指书写模式下由多指流程接管，禁止中途切回 Ink）
+            if (!isInMultiTouchMode && dec.Count > 1)
             {
                 if (inkCanvas.EditingMode == InkCanvasEditingMode.None)
                 {

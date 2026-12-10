@@ -78,6 +78,51 @@ namespace Ink_Canvas.Helpers
         }
 
         /// <summary>
+        ///     增量更新实时预览（已冻结前缀块追加为静态子 Visual，仅重绘常数长度的活跃尾部）
+        /// </summary>
+        public void UpdatePreview(DynamicPreviewFrame frame)
+        {
+            try
+            {
+                if (_useRibbonRenderer && !_drawingAttributes.IsHighlighter)
+                {
+                    double baseDia = Math.Max(1.0, (_drawingAttributes.Width + _drawingAttributes.Height) * 0.5);
+                    Brush brush = DynamicRibbonStroke.GetFrozenBrush(_drawingAttributes.Color);
+
+                    if (frame.FrozenChunk != null && frame.FrozenChunk.Count > 0)
+                    {
+                        var chunkGeo = DynamicRibbonStroke.BuildRibbonGeometry(frame.FrozenChunk, baseDia);
+                        if (chunkGeo != null)
+                        {
+                            var chunkVisual = new DrawingVisual();
+                            using (var dc = chunkVisual.RenderOpen())
+                            {
+                                dc.DrawGeometry(brush, null, chunkGeo);
+                            }
+                            Children.Add(chunkVisual);
+                        }
+                    }
+
+                    if (frame.TailPoints != null && frame.TailPoints.Count > 0)
+                    {
+                        var tailGeo = DynamicRibbonStroke.BuildRibbonGeometry(frame.TailPoints, baseDia);
+                        using (var dc = RenderOpen())
+                        {
+                            if (tailGeo != null) dc.DrawGeometry(brush, null, tailGeo);
+                        }
+                    }
+                    return;
+                }
+
+                if (frame.TailPoints != null)
+                {
+                    ReplaceAndRedraw(frame.TailPoints);
+                }
+            }
+            catch { }
+        }
+
+        /// <summary>
         ///     直接用完整的动态笔锋点集刷新实时预览（零相位双向笔锋）
         /// </summary>
         public void ReplaceAndRedraw(StylusPointCollection points)
@@ -85,6 +130,7 @@ namespace Ink_Canvas.Helpers
             if (points == null || points.Count == 0) return;
             try
             {
+                if (Children.Count > 0) Children.Clear();
                 if (_useRibbonRenderer && !_drawingAttributes.IsHighlighter)
                 {
                     if (Stroke is DynamicRibbonStroke ribbon)

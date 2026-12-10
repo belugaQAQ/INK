@@ -362,7 +362,7 @@ namespace Ink_Canvas
 
                 switch (Settings.Canvas.InkStyle)
                 {
-                    case 1:
+                    case 2: // 速率笔锋
                         try
                         {
                             StylusPointCollection stylusPoints = new StylusPointCollection();
@@ -397,7 +397,7 @@ namespace Ink_Canvas
 
                         }
                         break;
-                    case 0:
+                    case 1: // 点集笔锋
                         try
                         {
                             StylusPointCollection stylusPoints = new StylusPointCollection();
@@ -445,7 +445,7 @@ namespace Ink_Canvas
 
                         }
                         break;
-                    case 3: // 动态笔锋（基于 InkStrokeModeler 物理建模 + DynamicRibbonStroke 矢量丝带）
+                    case 0: // 实时笔锋（基于 InkStrokeModeler 物理建模 + DynamicRibbonStroke 矢量丝带）
                         try
                         {
                             if (e.Stroke.ContainsPropertyData(DynamicStrokeHelper.ModeledPropertyGuid))
@@ -478,6 +478,7 @@ namespace Ink_Canvas
                                     {
                                         inkCanvas.Strokes[idx] = ribbonStroke;
                                     }
+                                    _dynamicRibbonRenderer?.NotifyStrokeCollected();
                                 }
                             }
                         }

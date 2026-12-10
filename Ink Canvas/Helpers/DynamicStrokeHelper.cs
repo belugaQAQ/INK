@@ -14,6 +14,46 @@ using System.Windows.Threading;
 namespace Ink_Canvas.Helpers
 {
     /// <summary>
+    /// 复用的笔锋计算工作区，消除每帧 7 个 float[] 数组的 GC 分配。
+    /// </summary>
+    public sealed class StyledPointsWorkspace
+    {
+        public float[] CumLen = new float[128];
+        public float[] SegLen = new float[128];
+        public float[] RawSpeed = new float[128];
+        public float[] FwdSpeed = new float[128];
+        public float[] BwdSpeed = new float[128];
+        public float[] SpeedScales = new float[128];
+        public float[] Radii = new float[128];
+
+        public void EnsureCapacity(int count)
+        {
+            if (CumLen.Length >= count) return;
+            int next = CumLen.Length;
+            while (next < count) next *= 2;
+            CumLen = new float[next];
+            SegLen = new float[next];
+            RawSpeed = new float[next];
+            FwdSpeed = new float[next];
+            BwdSpeed = new float[next];
+            SpeedScales = new float[next];
+            Radii = new float[next];
+        }
+    }
+
+    public readonly struct DynamicPreviewFrame
+    {
+        public readonly StylusPointCollection FrozenChunk;
+        public readonly StylusPointCollection TailPoints;
+
+        public DynamicPreviewFrame(StylusPointCollection frozenChunk, StylusPointCollection tailPoints)
+        {
+            FrozenChunk = frozenChunk;
+            TailPoints = tailPoints;
+        }
+    }
+
+    /// <summary>
     /// 基于 InkStrokeModeler（物理弹簧 + 抖动平滑 + 弯道自适应加密）与零相位双向弧长动态笔锋算法
     /// 实现 ICA 的全路径高质量实时动态笔锋。
     /// </summary>
@@ -88,7 +128,9 @@ namespace Ink_Canvas.Helpers
             IReadOnlyList<Result> points,
             double baseDiameter,
             bool applyFullEndTaper = true,
-            bool preserveHardwarePressure = false)
+            bool preserveHardwarePressure = false,
+            bool applyStartTaper = true,
+            StyledPointsWorkspace workspace = null)
         {
             int count = points.Count;
             var result = new StylusPointCollection(count);
@@ -116,10 +158,19 @@ namespace Ink_Canvas.Helpers
                 return result;
             }
 
-            var cumLen = new float[count];
-            var segLen = new float[count];
-            var rawSpeed = new float[count];
+            if (workspace == null) workspace = new StyledPointsWorkspace();
+            workspace.EnsureCapacity(count);
 
+            var cumLen = workspace.CumLen;
+            var segLen = workspace.SegLen;
+            var rawSpeed = workspace.RawSpeed;
+            var fwdSpeed = workspace.FwdSpeed;
+            var bwdSpeed = workspace.BwdSpeed;
+            var speedScales = workspace.SpeedScales;
+            var radii = workspace.Radii;
+
+            cumLen[0] = 0f;
+            segLen[0] = 0f;
             for (int i = 0; i < count; i++)
             {
                 if (i > 0)
@@ -137,8 +188,6 @@ namespace Ink_Canvas.Helpers
 
             // 零相位（正向 + 反向）弧长 EMA，彻底消除急转弯瞬时速度归零导致的圆球鼓包
             float smoothLen = Math.Max(baseRadius * 4.5f, 32f);
-            var fwdSpeed = new float[count];
-            var bwdSpeed = new float[count];
 
             fwdSpeed[0] = rawSpeed[0];
             for (int i = 1; i < count; i++)
@@ -154,7 +203,6 @@ namespace Ink_Canvas.Helpers
                 bwdSpeed[i] = Lerp(bwdSpeed[i + 1], rawSpeed[i], alpha);
             }
 
-            var speedScales = new float[count];
             for (int i = 0; i < count; i++)
             {
                 float smoothedSpeed = 0.5f * (fwdSpeed[i] + bwdSpeed[i]);
@@ -163,18 +211,17 @@ namespace Ink_Canvas.Helpers
             }
 
             float totalLen = cumLen[count - 1];
-            float startLen = Math.Min(totalLen * 0.25f, Math.Max(baseRadius * 3.5f, 22f));
+            float startLen = applyStartTaper ? Math.Min(totalLen * 0.25f, Math.Max(baseRadius * 3.5f, 22f)) : 0f;
             float endLen = applyFullEndTaper
                 ? Math.Min(totalLen * 0.45f, Math.Max(baseRadius * 7.0f, 56f))
                 : Math.Min(totalLen * 0.22f, Math.Max(baseRadius * 3.0f, 24f));
 
             float minRadius = Math.Max(0.6f, baseRadius * 0.08f);
-            var radii = new float[count];
 
             for (int i = 0; i < count; i++)
             {
                 float s = cumLen[i];
-                float startTaper = startLen > 0.001f
+                float startTaper = (applyStartTaper && startLen > 0.001f)
                     ? Lerp(0.45f, 1.0f, Smoothstep(Clamp01(s / startLen)))
                     : 1.0f;
 
@@ -260,6 +307,8 @@ namespace Ink_Canvas.Helpers
         private readonly List<Result> _modeledResults = new List<Result>(128);
         private readonly List<Result> _stepBuffer = new List<Result>(24);
         private readonly List<Result> _predictBuffer = new List<Result>(24);
+        private readonly List<Result> _previewResults = new List<Result>(128);
+        private readonly StyledPointsWorkspace _workspace = new StyledPointsWorkspace();
         private readonly double _baseDiameter;
 
         private bool _started;
@@ -267,8 +316,11 @@ namespace Ink_Canvas.Helpers
         private double _lastTimestampSec = -1.0;
         private Vec2 _lastRawPos;
         private Vec2 _lastEmittedPos;
+        private int _frozenEndIndex;
 
         private const float MinOutputDistanceSq = 1.5f * 1.5f;
+        private const int TailKeepCount = 72;
+        private const int FreezeTriggerCount = 120;
 
         public DynamicStrokeSession(double baseDiameter = 2.5)
         {
@@ -292,6 +344,7 @@ namespace Ink_Canvas.Helpers
             _lastEmittedPos = _lastRawPos;
             _hasHardwarePressure = DynamicStrokeHelper.IsHardwarePressure(rawPressure);
             _modeledResults.Clear();
+            _frozenEndIndex = 0;
 
             _stepBuffer.Clear();
             float inputPressure = _hasHardwarePressure ? rawPressure : -1f;
@@ -307,7 +360,129 @@ namespace Ink_Canvas.Helpers
             }
 
             return DynamicStrokeHelper.BuildStyledPointsFromResults(
-                _modeledResults, _baseDiameter, applyFullEndTaper: false, preserveHardwarePressure: _hasHardwarePressure);
+                _modeledResults, _baseDiameter, applyFullEndTaper: false, preserveHardwarePressure: _hasHardwarePressure, workspace: _workspace);
+        }
+
+        /// <summary>
+        /// 喂入新坐标并返回当前增量预览帧（已冻结前缀块 + 常数级活跃尾部窗口），将每帧计算与渲染复杂度降为 O(1)。
+        /// </summary>
+        public DynamicPreviewFrame? MoveAndBuildPreviewFrame(Point pos, float rawPressure)
+        {
+            if (!_started)
+            {
+                return new DynamicPreviewFrame(null, Start(pos, rawPressure));
+            }
+
+            var currentPos = new Vec2((float)pos.X, (float)pos.Y);
+            float rawDx = currentPos.X - _lastRawPos.X;
+            float rawDy = currentPos.Y - _lastRawPos.Y;
+            if (rawDx * rawDx + rawDy * rawDy < 0.25f)
+            {
+                return null;
+            }
+
+            if (DynamicStrokeHelper.IsHardwarePressure(rawPressure)) _hasHardwarePressure = true;
+
+            double t = NextTimestampSec();
+            _lastRawPos = currentPos;
+
+            _stepBuffer.Clear();
+            float inputPressure = _hasHardwarePressure ? rawPressure : -1f;
+            Status status = _modeler.Update(
+                new Input(InputEventType.Move, currentPos, new Time(t), inputPressure),
+                _stepBuffer);
+
+            if (status.IsOk)
+            {
+                for (int i = 0; i < _stepBuffer.Count; i++)
+                {
+                    Result r = _stepBuffer[i];
+                    float dx = r.Position.X - _lastEmittedPos.X;
+                    float dy = r.Position.Y - _lastEmittedPos.Y;
+                    if (dx * dx + dy * dy >= MinOutputDistanceSq)
+                    {
+                        _modeledResults.Add(r);
+                        _lastEmittedPos = r.Position;
+                    }
+                }
+            }
+
+            StylusPointCollection frozenChunk = null;
+            if (_modeledResults.Count - _frozenEndIndex >= FreezeTriggerCount)
+            {
+                int newFrozenEnd = _modeledResults.Count - TailKeepCount;
+                int ctxStart = Math.Max(0, _frozenEndIndex - 12);
+                int ctxEnd = Math.Min(_modeledResults.Count, newFrozenEnd + 16);
+
+                _previewResults.Clear();
+                for (int i = ctxStart; i < ctxEnd; i++) _previewResults.Add(_modeledResults[i]);
+
+                var styledCtx = DynamicStrokeHelper.BuildStyledPointsFromResults(
+                    _previewResults,
+                    _baseDiameter,
+                    applyFullEndTaper: false,
+                    preserveHardwarePressure: _hasHardwarePressure,
+                    applyStartTaper: _frozenEndIndex == 0,
+                    workspace: _workspace);
+
+                int sliceStart = _frozenEndIndex - ctxStart;
+                int sliceCount = newFrozenEnd - _frozenEndIndex + 1;
+                if (sliceStart >= 0 && sliceStart + sliceCount <= styledCtx.Count)
+                {
+                    frozenChunk = new StylusPointCollection(sliceCount);
+                    for (int i = 0; i < sliceCount; i++)
+                    {
+                        frozenChunk.Add(styledCtx[sliceStart + i]);
+                    }
+                    _frozenEndIndex = newFrozenEnd;
+                }
+            }
+
+            _predictBuffer.Clear();
+            _modeler.Predict(_predictBuffer);
+
+            int tailCtxStart = Math.Max(0, _frozenEndIndex - 16);
+            _previewResults.Clear();
+            for (int i = tailCtxStart; i < _modeledResults.Count; i++) _previewResults.Add(_modeledResults[i]);
+
+            Vec2 simLast = _lastEmittedPos;
+            for (int i = 0; i < _predictBuffer.Count && i < 6; i++)
+            {
+                Result r = _predictBuffer[i];
+                float dx = r.Position.X - simLast.X;
+                float dy = r.Position.Y - simLast.Y;
+                if (dx * dx + dy * dy >= MinOutputDistanceSq)
+                {
+                    _previewResults.Add(r);
+                    simLast = r.Position;
+                }
+            }
+
+            var styledTailCtx = DynamicStrokeHelper.BuildStyledPointsFromResults(
+                _previewResults,
+                _baseDiameter,
+                applyFullEndTaper: true,
+                preserveHardwarePressure: _hasHardwarePressure,
+                applyStartTaper: _frozenEndIndex == 0,
+                workspace: _workspace);
+
+            StylusPointCollection tailPoints;
+            if (_frozenEndIndex == 0)
+            {
+                tailPoints = styledTailCtx;
+            }
+            else
+            {
+                int tailSliceStart = _frozenEndIndex - tailCtxStart;
+                int tailCount = styledTailCtx.Count - tailSliceStart;
+                tailPoints = new StylusPointCollection(Math.Max(1, tailCount));
+                for (int i = tailSliceStart; i < styledTailCtx.Count; i++)
+                {
+                    tailPoints.Add(styledTailCtx[i]);
+                }
+            }
+
+            return new DynamicPreviewFrame(frozenChunk, tailPoints);
         }
 
         /// <summary>
@@ -355,8 +530,8 @@ namespace Ink_Canvas.Helpers
             _predictBuffer.Clear();
             _modeler.Predict(_predictBuffer);
 
-            var previewResults = new List<Result>(_modeledResults.Count + _predictBuffer.Count);
-            previewResults.AddRange(_modeledResults);
+            _previewResults.Clear();
+            _previewResults.AddRange(_modeledResults);
             Vec2 simLast = _lastEmittedPos;
             for (int i = 0; i < _predictBuffer.Count && i < 6; i++)
             {
@@ -365,13 +540,13 @@ namespace Ink_Canvas.Helpers
                 float dy = r.Position.Y - simLast.Y;
                 if (dx * dx + dy * dy >= MinOutputDistanceSq)
                 {
-                    previewResults.Add(r);
+                    _previewResults.Add(r);
                     simLast = r.Position;
                 }
             }
 
             return DynamicStrokeHelper.BuildStyledPointsFromResults(
-                previewResults, _baseDiameter, applyFullEndTaper: true, preserveHardwarePressure: _hasHardwarePressure);
+                _previewResults, _baseDiameter, applyFullEndTaper: true, preserveHardwarePressure: _hasHardwarePressure, workspace: _workspace);
         }
 
         /// <summary>结束笔画并返回最终整条高质量动态笔锋点集。</summary>
@@ -406,7 +581,7 @@ namespace Ink_Canvas.Helpers
             }
 
             return DynamicStrokeHelper.BuildStyledPointsFromResults(
-                _modeledResults, _baseDiameter, applyFullEndTaper: true, preserveHardwarePressure: _hasHardwarePressure);
+                _modeledResults, _baseDiameter, applyFullEndTaper: true, preserveHardwarePressure: _hasHardwarePressure, workspace: _workspace);
         }
     }
 
@@ -581,6 +756,7 @@ namespace Ink_Canvas.Helpers
         {
             public DynamicStrokeSession Session;
             public StylusPointCollection LatestPoints;
+            public List<StylusPointCollection> PendingFrozenChunks;
             public bool UpdatePending;
             public StrokeVisual Visual;
             public VisualCanvas Canvas;
@@ -592,11 +768,56 @@ namespace Ink_Canvas.Helpers
         private readonly object _syncLock = new object();
         private readonly Dictionary<int, ActiveStrokeState> _activeStrokes = new Dictionary<int, ActiveStrokeState>();
         private readonly Queue<StylusPointCollection> _completedPointsQueue = new Queue<StylusPointCollection>();
+        private readonly List<VisualCanvas> _pendingCleanupCanvases = new List<VisualCanvas>();
+        private volatile bool _isInkMode = true;
 
         public DynamicRibbonRenderer(InkCanvas inkCanvas, Func<bool> shouldModel)
         {
             _inkCanvas = inkCanvas ?? throw new ArgumentNullException(nameof(inkCanvas));
             _shouldModel = shouldModel ?? throw new ArgumentNullException(nameof(shouldModel));
+        }
+
+        public void SetInkMode(bool isInkMode)
+        {
+            _isInkMode = isInkMode;
+        }
+
+        public void CancelActiveStrokes()
+        {
+            List<VisualCanvas> canvasesToRemove = null;
+            lock (_syncLock)
+            {
+                foreach (var kv in _activeStrokes)
+                {
+                    kv.Value.Ended = true;
+                    if (kv.Value.Canvas != null)
+                    {
+                        if (canvasesToRemove == null) canvasesToRemove = new List<VisualCanvas>();
+                        canvasesToRemove.Add(kv.Value.Canvas);
+                    }
+                }
+                _activeStrokes.Clear();
+                _completedPointsQueue.Clear();
+            }
+
+            _inkCanvas.Dispatcher.BeginInvoke(DispatcherPriority.Send, new Action(() =>
+            {
+                if (canvasesToRemove != null)
+                {
+                    for (int i = 0; i < canvasesToRemove.Count; i++)
+                    {
+                        _inkCanvas.Children.Remove(canvasesToRemove[i]);
+                    }
+                }
+                if (_pendingCleanupCanvases.Count > 0)
+                {
+                    for (int i = 0; i < _pendingCleanupCanvases.Count; i++)
+                    {
+                        _inkCanvas.Children.Remove(_pendingCleanupCanvases[i]);
+                    }
+                    _pendingCleanupCanvases.Clear();
+                }
+            }));
         }
 
         public StylusPointCollection ConsumeCompletedPoints(Point? expectedStart = null)
@@ -621,7 +842,7 @@ namespace Ink_Canvas.Helpers
 
         private bool ShouldModelSafely()
         {
-            try { return _shouldModel(); }
+            try { return _isInkMode && _shouldModel(); }
             catch { return false; }
         }
 
@@ -703,6 +924,12 @@ namespace Ink_Canvas.Helpers
                 return;
             }
 
+            if (!_isInkMode)
+            {
+                CancelActiveStrokes();
+                return;
+            }
+
             try
             {
                 var raw = rawStylusInput.GetStylusPoints();
@@ -712,16 +939,25 @@ namespace Ink_Canvas.Helpers
                 lock (_syncLock)
                 {
                     if (state.Ended) return;
-                    StylusPointCollection latestPreview = null;
+                    DynamicPreviewFrame? latestFrame = null;
                     for (int i = 0; i < raw.Count; i++)
                     {
                         var pt = raw[i];
-                        var preview = state.Session.MoveAndBuildPreview(new Point(pt.X, pt.Y), pt.PressureFactor);
-                        if (preview != null) latestPreview = preview;
+                        var frame = state.Session.MoveAndBuildPreviewFrame(new Point(pt.X, pt.Y), pt.PressureFactor);
+                        if (frame.HasValue)
+                        {
+                            if (frame.Value.FrozenChunk != null && frame.Value.FrozenChunk.Count > 0)
+                            {
+                                if (state.PendingFrozenChunks == null)
+                                    state.PendingFrozenChunks = new List<StylusPointCollection>(2);
+                                state.PendingFrozenChunks.Add(frame.Value.FrozenChunk);
+                            }
+                            latestFrame = frame;
+                        }
                     }
-                    if (latestPreview != null)
+                    if (latestFrame.HasValue)
                     {
-                        state.LatestPoints = latestPreview;
+                        state.LatestPoints = latestFrame.Value.TailPoints;
                         if (!state.UpdatePending)
                         {
                             state.UpdatePending = true;
@@ -735,15 +971,31 @@ namespace Ink_Canvas.Helpers
                     _inkCanvas.Dispatcher.BeginInvoke(DispatcherPriority.Render, new Action(() =>
                     {
                         StylusPointCollection points;
+                        List<StylusPointCollection> chunks = null;
                         bool ended;
                         lock (_syncLock)
                         {
                             points = state.LatestPoints;
+                            if (state.PendingFrozenChunks != null && state.PendingFrozenChunks.Count > 0)
+                            {
+                                chunks = new List<StylusPointCollection>(state.PendingFrozenChunks);
+                                state.PendingFrozenChunks.Clear();
+                            }
                             state.UpdatePending = false;
                             ended = state.Ended;
                         }
-                        if (ended || state.Visual == null || points == null || points.Count == 0) return;
-                        state.Visual.ReplaceAndRedraw(points);
+                        if (ended || state.Visual == null) return;
+                        if (chunks != null)
+                        {
+                            for (int i = 0; i < chunks.Count; i++)
+                            {
+                                state.Visual.UpdatePreview(new DynamicPreviewFrame(chunks[i], null));
+                            }
+                        }
+                        if (points != null && points.Count > 0)
+                        {
+                            state.Visual.UpdatePreview(new DynamicPreviewFrame(null, points));
+                        }
                     }));
                 }
             }
@@ -801,15 +1053,36 @@ namespace Ink_Canvas.Helpers
 
             try
             {
-                if (state.Visual != null && state.LatestPoints != null && state.LatestPoints.Count > 0)
-                {
-                    state.Visual.ReplaceAndRedraw(state.LatestPoints);
-                }
-
                 if (state.Canvas != null)
                 {
-                    await Task.Delay(10); // 等待 StrokeCollected 完成 DynamicRibbonStroke 替换，避免闪烁
-                    _inkCanvas.Children.Remove(state.Canvas);
+                    _pendingCleanupCanvases.Add(state.Canvas);
+                    // 兜底清理：若 StrokeCollected 未触发，60ms 后自动移除预览层
+                    await Task.Delay(60);
+                    if (_pendingCleanupCanvases.Remove(state.Canvas))
+                    {
+                        _inkCanvas.Children.Remove(state.Canvas);
+                    }
+                }
+            }
+            catch { }
+        }
+
+        /// <summary>
+        /// 在 StrokeCollected 完成 DynamicRibbonStroke 替换后调用，等待一帧渲染完成再移除预览层，杜绝闪烁。
+        /// </summary>
+        public async void NotifyStrokeCollected()
+        {
+            if (_pendingCleanupCanvases.Count == 0) return;
+            var toRemove = new List<VisualCanvas>(_pendingCleanupCanvases);
+            _pendingCleanupCanvases.Clear();
+
+            try
+            {
+                await _inkCanvas.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Render);
+                await Task.Delay(16);
+                for (int i = 0; i < toRemove.Count; i++)
+                {
+                    _inkCanvas.Children.Remove(toRemove[i]);
                 }
             }
             catch { }

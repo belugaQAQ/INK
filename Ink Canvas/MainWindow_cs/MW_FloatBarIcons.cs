@@ -175,19 +175,21 @@ namespace Ink_Canvas
             {
                 if (mode != "clear")
                 {
+                    Cursor_Icon.Background = null;
                     Pen_Icon.Background = null;
-                    BoardPen.Background = (Brush)Application.Current.FindResource("BoardBarBackground");
+                    BoardPen.SetResourceReference(Border.BackgroundProperty, "BoardBarBackground");
                     BoardPen.Opacity = 1;
                     Eraser_Icon.Background = null;
-                    BoardEraser.Background = (Brush)Application.Current.FindResource("BoardBarBackground");
+                    BoardEraser.SetResourceReference(Border.BackgroundProperty, "BoardBarBackground");
                     BoardEraser.Opacity = 1;
                     SymbolIconSelect.Background = null;
-                    BoardSelect.Background = (Brush)Application.Current.FindResource("BoardBarBackground");
+                    BoardSelect.SetResourceReference(Border.BackgroundProperty, "BoardBarBackground");
                     BoardSelect.Opacity = 1;
                     EraserByStrokes_Icon.Background = null;
-                    BoardEraserByStrokes.Background = (Brush)Application.Current.FindResource("BoardBarBackground");
+                    BoardEraserByStrokes.SetResourceReference(Border.BackgroundProperty, "BoardBarBackground");
                     BoardEraserByStrokes.Opacity = 1;
 
+                    SetIconsFilled(Cursor_Icon, false);
                     SetIconsFilled(Pen_Icon, false);
                     SetIconsFilled(BoardPen, false);
                     SetIconsFilled(Eraser_Icon, false);
@@ -197,10 +199,15 @@ namespace Ink_Canvas
                     SetIconsFilled(EraserByStrokes_Icon, false);
                     SetIconsFilled(BoardEraserByStrokes, false);
                 }
-                if (mode == "pen" || mode == "color")
+                if (mode == "cursor")
                 {
-                    Pen_Icon.Background = new ImageBrush(new BitmapImage(new Uri("pack://application:,,,/Resources/Icons-png/check-box-background.png"))) { Opacity = 0.5 };
-                    BoardPen.Background = new ImageBrush(new BitmapImage(new Uri("pack://application:,,,/Resources/Icons-png/check-box-background.png"))) { Opacity = 0.5 };
+                    Cursor_Icon.SetResourceReference(Border.BackgroundProperty, "FloatBarSelectedBackground");
+                    SetIconsFilled(Cursor_Icon, true);
+                }
+                else if (mode == "pen" || mode == "color")
+                {
+                    Pen_Icon.SetResourceReference(Border.BackgroundProperty, "FloatBarSelectedBackground");
+                    BoardPen.SetResourceReference(Border.BackgroundProperty, "BoardBarSelectedBackground");
                     BoardPen.Opacity = 0.99;
                     SetIconsFilled(Pen_Icon, true);
                     SetIconsFilled(BoardPen, true);
@@ -209,24 +216,24 @@ namespace Ink_Canvas
                 {
                     if (mode == "eraser")
                     {
-                        Eraser_Icon.Background = new ImageBrush(new BitmapImage(new Uri("pack://application:,,,/Resources/Icons-png/check-box-background.png"))) { Opacity = 0.5 };
-                        BoardEraser.Background = new ImageBrush(new BitmapImage(new Uri("pack://application:,,,/Resources/Icons-png/check-box-background.png"))) { Opacity = 0.5 };
+                        Eraser_Icon.SetResourceReference(Border.BackgroundProperty, "FloatBarSelectedBackground");
+                        BoardEraser.SetResourceReference(Border.BackgroundProperty, "BoardBarSelectedBackground");
                         BoardEraser.Opacity = 0.99;
                         SetIconsFilled(Eraser_Icon, true);
                         SetIconsFilled(BoardEraser, true);
                     }
                     else if (mode == "eraserByStrokes")
                     {
-                        EraserByStrokes_Icon.Background = new ImageBrush(new BitmapImage(new Uri("pack://application:,,,/Resources/Icons-png/check-box-background.png"))) { Opacity = 0.5 };
-                        BoardEraserByStrokes.Background = new ImageBrush(new BitmapImage(new Uri("pack://application:,,,/Resources/Icons-png/check-box-background.png"))) { Opacity = 0.5 };
+                        EraserByStrokes_Icon.SetResourceReference(Border.BackgroundProperty, "FloatBarSelectedBackground");
+                        BoardEraserByStrokes.SetResourceReference(Border.BackgroundProperty, "BoardBarSelectedBackground");
                         BoardEraserByStrokes.Opacity = 0.99;
                         SetIconsFilled(EraserByStrokes_Icon, true);
                         SetIconsFilled(BoardEraserByStrokes, true);
                     }
                     else if (mode == "select")
                     {
-                        BoardSelect.Background = new ImageBrush(new BitmapImage(new Uri("pack://application:,,,/Resources/Icons-png/check-box-background.png"))) { Opacity = 0.5 };
-                        SymbolIconSelect.Background = new ImageBrush(new BitmapImage(new Uri("pack://application:,,,/Resources/Icons-png/check-box-background.png"))) { Opacity = 0.5 };
+                        BoardSelect.SetResourceReference(Border.BackgroundProperty, "BoardBarSelectedBackground");
+                        SymbolIconSelect.SetResourceReference(Border.BackgroundProperty, "FloatBarSelectedBackground");
                         SymbolIconSelect.Opacity = 0.99;
                         SetIconsFilled(SymbolIconSelect, true);
                         SetIconsFilled(BoardSelect, true);
@@ -931,16 +938,9 @@ namespace Ink_Canvas
                         ((UIElement)((Button)sender).Content).Opacity = 0.5;
                     }
                 }
-                else if (sender is FontIcon fontIcon)
+                else if (sender is FrameworkElement element)
                 {
-                    if (((FontIcon)sender).IsEnabled)
-                    {
-                        ((FontIcon)sender).Opacity = 1;
-                    }
-                    else
-                    {
-                        ((FontIcon)sender).Opacity = 0.5;
-                    }
+                    element.Opacity = element.IsEnabled ? 1 : 0.35;
                 }
             }
             catch { }

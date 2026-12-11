@@ -14,7 +14,7 @@
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center"
                 Data="M17,3A14,14,0,1,1,16.999,3z"
-                Stroke="#EAEAEA"
+                Stroke="{DynamicResource M3ESurfaceContainerHighestBrush}"
                 StrokeEndLineCap="Round"
                 StrokeStartLineCap="Round"
                 StrokeThickness="1.5" />
@@ -25,7 +25,7 @@
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center"
                 Data="M17,3 A14,14 0 0 1 16,3 "
-                Stroke="#0066BF"
+                Stroke="{DynamicResource M3EPrimaryBrush}"
                 StrokeEndLineCap="Round"
                 StrokeStartLineCap="Round"
                 StrokeThickness="1.5" />

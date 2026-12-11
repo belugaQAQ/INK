@@ -746,6 +746,8 @@ namespace Ink_Canvas
             Settings.Gesture.IsEnableTwoFingerRotationOnSelection = true;
 
             Settings.InkToShape.IsInkToShapeEnabled = true;
+            Settings.InkToShape.LineStraightenSensitivity = 0.20;
+            Settings.InkToShape.AutoStraightenLineThreshold = 80;
 
             Settings.Startup.IsEnableNibMode = false;
             Settings.Startup.IsAutoUpdate = true;
@@ -796,6 +798,21 @@ namespace Ink_Canvas
         {
             if (!isLoaded) return;
             Settings.InkToShape.IsInkToShapeEnabled = ToggleSwitchEnableInkToShape.IsOn;
+            LineStraightenSettingsPanel.Visibility = ToggleSwitchEnableInkToShape.IsOn ? Visibility.Visible : Visibility.Collapsed;
+            SaveSettingsToFile();
+        }
+
+        private void LineStraightenSensitivitySlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+        {
+            if (!isLoaded) return;
+            Settings.InkToShape.LineStraightenSensitivity = Math.Round(e.NewValue, 2);
+            SaveSettingsToFile();
+        }
+
+        private void AutoStraightenLineThresholdSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+        {
+            if (!isLoaded) return;
+            Settings.InkToShape.AutoStraightenLineThreshold = (int)Math.Round(e.NewValue);
             SaveSettingsToFile();
         }
 

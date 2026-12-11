@@ -209,7 +209,7 @@
                                 Height="20"
                                 Margin="0,0,0,-35"
                                 VerticalAlignment="Bottom"
-                                Background="#0066BF"
+                                Background="{DynamicResource M3EPrimaryBrush}"
                                 CornerRadius="100"
                                 MouseUp="Grid_MouseUp">
                                 <Border.Effect>
@@ -219,7 +219,7 @@
                                     <ms:MaterialSymbolIcon
                                         Margin="5"
                                         FontSize="10"
-                                        Foreground="White"
+                                        Foreground="{DynamicResource M3EOnPrimaryBrush}"
                                         Symbol="Save" />
                                 </Viewbox>
                             </Border>
@@ -338,28 +338,28 @@
                             <Border x:Name="BtnStart"
                                 Width="20"
                                 Height="20"
-                                Background="#0066BF"
+                                Background="{DynamicResource M3EPrimaryBrush}"
                                 CornerRadius="100"
                                 MouseUp="BtnStart_MouseUp">
                                 <Viewbox>
                                     <ms:MaterialSymbolIcon x:Name="SymbolIconStart"
                                         Margin="5"
                                         VerticalAlignment="Center"
-                                        Foreground="White"
+                                        Foreground="{DynamicResource M3EOnPrimaryBrush}"
                                         Symbol="PlayArrow" />
                                 </Viewbox>
                             </Border>
                             <Border x:Name="BtnStartCover"
                                 Width="20"
                                 Height="20"
-                                Background="#BFBFBF"
+                                Background="{DynamicResource M3ESurfaceContainerHighestBrush}"
                                 CornerRadius="100"
                                 Visibility="Collapsed">
                                 <Viewbox>
                                     <ms:MaterialSymbolIcon x:Name="SymbolIconStartCover"
                                         Margin="5"
                                         VerticalAlignment="Center"
-                                        Foreground="White"
+                                        Foreground="{DynamicResource M3EOnSurfaceVariantBrush}"
                                         Symbol="PlayArrow" />
                                 </Viewbox>
                             </Border>
@@ -368,8 +368,8 @@
                             <Border x:Name="BtnReset"
                                 Width="20"
                                 Height="20"
-                                Background="{DynamicResource PopupWindowBackground}"
-                                BorderBrush="{DynamicResource PopupWindowBorderBrush}"
+                                Background="{DynamicResource M3ESurfaceContainerHighestBrush}"
+                                BorderBrush="{DynamicResource M3EOutlineVariantBrush}"
                                 BorderThickness="0.5"
                                 CornerRadius="100"
                                 MouseUp="BtnReset_MouseUp">
@@ -380,22 +380,22 @@
                                     <ms:MaterialSymbolIcon
                                         Margin="10"
                                         VerticalAlignment="Center"
-                                        Foreground="{DynamicResource PopupWindowForeground}"
+                                        Foreground="{DynamicResource M3EOnSurfaceBrush}"
                                         Symbol="Refresh" />
                                 </Viewbox>
                             </Border>
                             <Border x:Name="BtnResetCover"
                                 Width="20"
                                 Height="20"
-                                Background="{DynamicResource PopupWindowBackground}"
-                                BorderBrush="{DynamicResource PopupWindowBorderBrush}"
+                                Background="{DynamicResource M3ESurfaceContainerHighestBrush}"
+                                BorderBrush="{DynamicResource M3EOutlineVariantBrush}"
                                 BorderThickness="0.5"
                                 CornerRadius="100">
                                 <Viewbox>
                                     <ms:MaterialSymbolIcon
                                         Margin="10"
                                         VerticalAlignment="Center"
-                                        Foreground="{DynamicResource PopupWindowForeground}"
+                                        Foreground="{DynamicResource M3EOnSurfaceVariantBrush}"
                                         Symbol="Refresh" />
                                 </Viewbox>
                             </Border>
@@ -411,8 +411,8 @@
                         Margin="5"
                         HorizontalAlignment="Right"
                         VerticalAlignment="Bottom"
-                        Background="{DynamicResource PopupWindowBackground}"
-                        BorderBrush="{DynamicResource PopupWindowBorderBrush}"
+                        Background="{DynamicResource M3ESurfaceContainerHighestBrush}"
+                        BorderBrush="{DynamicResource M3EOutlineVariantBrush}"
                         BorderThickness="0.5"
                         CornerRadius="100"
                         MouseUp="BtnMinimal_OnMouseUp"
@@ -424,7 +424,7 @@
                             <ms:MaterialSymbolIcon
                                 Margin="10"
                                 VerticalAlignment="Center"
-                                Foreground="{DynamicResource PopupWindowForeground}"
+                                Foreground="{DynamicResource M3EOnSurfaceBrush}"
                                 Symbol="Fullscreen" />
                         </Viewbox>
                     </Border>
@@ -434,8 +434,8 @@
                         Margin="5"
                         HorizontalAlignment="Right"
                         VerticalAlignment="Bottom"
-                        Background="{DynamicResource PopupWindowBackground}"
-                        BorderBrush="{DynamicResource PopupWindowBorderBrush}"
+                        Background="{DynamicResource M3ESurfaceContainerHighestBrush}"
+                        BorderBrush="{DynamicResource M3EOutlineVariantBrush}"
                         BorderThickness="0.5"
                         CornerRadius="100"
                         MouseUp="BtnFullscreen_MouseUp">
@@ -446,7 +446,7 @@
                             <ms:MaterialSymbolIcon x:Name="SymbolIconFullscreen"
                                 Margin="10"
                                 VerticalAlignment="Center"
-                                Foreground="{DynamicResource PopupWindowForeground}"
+                                Foreground="{DynamicResource M3EOnSurfaceBrush}"
                                 Symbol="OpenInFull" />
                         </Viewbox>
                     </Border>
@@ -456,7 +456,7 @@
                         Margin="5"
                         HorizontalAlignment="Right"
                         VerticalAlignment="Bottom"
-                        Background="#E32A34"
+                        Background="{DynamicResource RedBrush}"
                         CornerRadius="100"
                         MouseUp="BtnClose_MouseUp">
                         <Border.Effect>
@@ -466,7 +466,7 @@
                             <ms:MaterialSymbolIcon
                                 Margin="10"
                                 VerticalAlignment="Center"
-                                Foreground="White"
+                                Foreground="{DynamicResource M3EOnErrorBrush}"
                                 Symbol="Close" />
                         </Viewbox>
                     </Border>

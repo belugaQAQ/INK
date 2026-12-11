@@ -2,6 +2,7 @@
     <SolidColorBrush x:Key="FloatBarBackground" Opacity="0.75" Color="White" />
     <SolidColorBrush x:Key="FloatBarBackgroundWithoutOpacity" Opacity="0.75" Color="White" />
     <SolidColorBrush x:Key="FloatBarTitleBackground" Opacity="0.25" Color="#588bfc" />
+    <SolidColorBrush x:Key="FloatBarSelectedBackground" Opacity="0.75" Color="#D4E1FF" />
     <SolidColorBrush x:Key="FloatBarBorderBrush" Opacity="0.8" Color="Black" />
     <SolidColorBrush x:Key="FloatBarForeground" Color="Black" />
     <Color x:Key="FloatBarForegroundColor">#FF666666</Color>

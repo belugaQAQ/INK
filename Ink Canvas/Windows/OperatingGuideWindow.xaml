@@ -420,7 +420,7 @@
                     Margin="5"
                     HorizontalAlignment="Right"
                     VerticalAlignment="Bottom"
-                    Background="#E32A34"
+                    Background="{DynamicResource RedBrush}"
                     BorderBrush="{DynamicResource PopupWindowBorderBrush}"
                     BorderThickness="0.5"
                     CornerRadius="100"
@@ -432,7 +432,7 @@
                         <ms:MaterialSymbolIcon
                             Margin="10"
                             VerticalAlignment="Center"
-                            Foreground="White"
+                            Foreground="{DynamicResource M3EOnErrorBrush}"
                             Symbol="Close" />
                     </Viewbox>
                 </Border>

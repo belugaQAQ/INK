@@ -2,6 +2,7 @@
     <ui:ElementTheme x:Key="BoardTheme">Dark</ui:ElementTheme>
     <SolidColorBrush x:Key="BoardBarBackground" Opacity="0.75" Color="Black" />
     <SolidColorBrush x:Key="BoardBarTitleBackground" Opacity="0.5" Color="#2156c9" />
+    <SolidColorBrush x:Key="BoardBarSelectedBackground" Opacity="0.75" Color="#2B4677" />
     <SolidColorBrush x:Key="BoardBarBorderBrush" Opacity="0.6" Color="White" />
     <SolidColorBrush x:Key="BoardBarForeground" Color="White" />
     <Color x:Key="BoardBarForegroundColor">#FFcccccc</Color>

@@ -120,7 +120,7 @@
         <Grid Name="GridBackgroundCoverHolder">
             <Grid
                 Name="GridBackgroundCover"
-                Background="#1F1F1F"
+                Background="#162924"
                 Visibility="Collapsed" />
         </Grid>
         <!--  // 画板 //  -->
@@ -2883,7 +2883,7 @@
                                         VerticalAlignment="Top"
                                         FontSize="24"
                                         Foreground="{DynamicResource BoardBarForeground}"
-                                        Symbol="KeyboardArrowUp"
+                                        Symbol="Add"
                                         Opacity="{Binding ElementName=BoardLeftPannelNextPage1, Path=Opacity}" />
                                     <ms:MaterialSymbolIcon
                                         Width="{Binding ElementName=BoardLeftPannelNextPage2, Path=Width}"
@@ -3320,7 +3320,7 @@
                                     Text="墨迹识别选项" />
                             </GroupBox.Header>
                             <ikw:SimpleStackPanel Spacing="5">
-                                <TextBlock Foreground="{DynamicResource SettingsPageAnnotationForeground}" Text="# 可实现智能识别圆、三角形、矩形，并自动转换为规范图形。" />
+                                <TextBlock Foreground="{DynamicResource SettingsPageAnnotationForeground}" Text="# 可实现智能识别圆、三角形、矩形与直线，并自动转换为规范图形。" />
                                 <ikw:SimpleStackPanel Orientation="Horizontal">
                                     <ikw:SimpleStackPanel Width="50">
                                         <ui:ToggleSwitch
@@ -3336,6 +3336,53 @@
                                         FontSize="14"
                                         Foreground="{DynamicResource SettingsPageForeground}"
                                         Text="启用墨迹识别" />
+                                </ikw:SimpleStackPanel>
+                                <ikw:SimpleStackPanel
+                                    Name="LineStraightenSettingsPanel"
+                                    Spacing="5"
+                                    Visibility="Visible">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Slider
+                                            x:Name="LineStraightenSensitivitySlider"
+                                            Width="300"
+                                            ui:ControlHelper.Header="直线拉直灵敏度（0 为关闭，默认 0.20）"
+                                            IsSnapToTickEnabled="True"
+                                            Maximum="2"
+                                            Minimum="0"
+                                            TickFrequency="0.05"
+                                            TickPlacement="None"
+                                            Value="0.20"
+                                            ValueChanged="LineStraightenSensitivitySlider_ValueChanged" />
+                                        <TextBlock
+                                            Width="45"
+                                            Margin="10,0,0,8"
+                                            HorizontalAlignment="Center"
+                                            VerticalAlignment="Bottom"
+                                            FontSize="14"
+                                            Foreground="{DynamicResource SettingsPageForeground}"
+                                            Text="{Binding Value, ElementName=LineStraightenSensitivitySlider, Mode=OneWay, StringFormat={}{0:0.00}}" />
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Slider
+                                            x:Name="AutoStraightenLineThresholdSlider"
+                                            Width="300"
+                                            ui:ControlHelper.Header="直线拉直最小长度阈值（像素，默认 80）"
+                                            IsSnapToTickEnabled="True"
+                                            Maximum="300"
+                                            Minimum="20"
+                                            TickFrequency="5"
+                                            TickPlacement="None"
+                                            Value="80"
+                                            ValueChanged="AutoStraightenLineThresholdSlider_ValueChanged" />
+                                        <TextBlock
+                                            Width="55"
+                                            Margin="10,0,0,8"
+                                            HorizontalAlignment="Center"
+                                            VerticalAlignment="Bottom"
+                                            FontSize="14"
+                                            Foreground="{DynamicResource SettingsPageForeground}"
+                                            Text="{Binding Value, ElementName=AutoStraightenLineThresholdSlider, Mode=OneWay, StringFormat={}{0:0} px}" />
+                                    </StackPanel>
                                 </ikw:SimpleStackPanel>
                             </ikw:SimpleStackPanel>
                         </GroupBox>
@@ -4902,8 +4949,8 @@
             <Border
                 MaxHeight="200"
                 Padding="20,10"
-                Background="White"
-                BorderBrush="Black"
+                Background="{DynamicResource FloatBarBackground}"
+                BorderBrush="{DynamicResource FloatBarBorderBrush}"
                 BorderThickness="1.5"
                 CornerRadius="10"
                 Opacity="0.95">
@@ -4912,6 +4959,7 @@
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center"
                     FontSize="16"
+                    Foreground="{DynamicResource FloatBarForeground}"
                     Text="测试文本" />
             </Border>
         </Grid>
@@ -5352,25 +5400,31 @@
                             Padding="0"
                             BorderThickness="0"
                             Click="CursorIcon_Click">
-                            <ikw:SimpleStackPanel
-                                Width="28"
-                                HorizontalAlignment="Center"
+                            <Border
+                                x:Name="Cursor_Icon"
+                                Width="30"
+                                Height="32"
                                 Background="Transparent"
-                                Orientation="Vertical">
-                                <ms:MaterialSymbolIcon
-                                    Width="30"
-                                    Height="22"
-                                    FontSize="16"
-                                    Foreground="{DynamicResource FloatBarForeground}"
-                                    Symbol="ArrowSelectorTool" />
-                                <TextBlock
-                                    x:Name="FloatBarSelectIconTextBlock"
-                                    Margin="1,-1,0,0"
-                                    FontSize="8"
-                                    Foreground="{DynamicResource FloatBarForeground}"
-                                    Text="鼠标"
-                                    TextAlignment="Center" />
-                            </ikw:SimpleStackPanel>
+                                CornerRadius="4">
+                                <ikw:SimpleStackPanel
+                                    HorizontalAlignment="Center"
+                                    Orientation="Vertical">
+                                    <ms:MaterialSymbolIcon
+                                        x:Name="Icon_Cursor"
+                                        Width="30"
+                                        Height="22"
+                                        FontSize="16"
+                                        Foreground="{DynamicResource FloatBarForeground}"
+                                        Symbol="ArrowSelectorTool" />
+                                    <TextBlock
+                                        x:Name="FloatBarSelectIconTextBlock"
+                                        Margin="1,-1,0,0"
+                                        FontSize="8"
+                                        Foreground="{DynamicResource FloatBarForeground}"
+                                        Text="鼠标"
+                                        TextAlignment="Center" />
+                                </ikw:SimpleStackPanel>
+                            </Border>
                         </Button>
                         <Button
                             Width="30"
@@ -5378,27 +5432,31 @@
                             Padding="0"
                             BorderThickness="0"
                             Click="PenIcon_Click">
-                            <ikw:SimpleStackPanel
+                            <Border
                                 Name="Pen_Icon"
                                 Width="30"
-                                HorizontalAlignment="Center"
+                                Height="32"
                                 Background="Transparent"
-                                Orientation="Vertical">
-                                <ms:MaterialSymbolIcon
-                                    x:Name="Icon_Pen"
-                                    Width="30"
-                                    Height="22"
-                                    FontSize="16"
-                                    Foreground="{DynamicResource FloatBarForeground}"
-                                    Symbol="Stylus" />
-                                <TextBlock
-                                    Margin="1,-1,0,0"
-                                    FontSize="8"
-                                    Foreground="{DynamicResource FloatBarForeground}"
-                                    Text="批注"
-                                    TextAlignment="Center"
-                                    Visibility="{Binding ElementName=FloatBarSelectIconTextBlock, Path=Visibility}" />
-                            </ikw:SimpleStackPanel>
+                                CornerRadius="4">
+                                <ikw:SimpleStackPanel
+                                    HorizontalAlignment="Center"
+                                    Orientation="Vertical">
+                                    <ms:MaterialSymbolIcon
+                                        x:Name="Icon_Pen"
+                                        Width="30"
+                                        Height="22"
+                                        FontSize="16"
+                                        Foreground="{DynamicResource FloatBarForeground}"
+                                        Symbol="Stylus" />
+                                    <TextBlock
+                                        Margin="1,-1,0,0"
+                                        FontSize="8"
+                                        Foreground="{DynamicResource FloatBarForeground}"
+                                        Text="批注"
+                                        TextAlignment="Center"
+                                        Visibility="{Binding ElementName=FloatBarSelectIconTextBlock, Path=Visibility}" />
+                                </ikw:SimpleStackPanel>
+                            </Border>
                         </Button>
                         <Button
                             Width="30"
@@ -5964,26 +6022,31 @@
                                 Padding="0"
                                 BorderThickness="0"
                                 Click="EraserIcon_Click">
-                                <ikw:SimpleStackPanel
+                                <Border
                                     Name="Eraser_Icon"
-                                    HorizontalAlignment="Center"
+                                    Width="30"
+                                    Height="32"
                                     Background="Transparent"
-                                    Orientation="Vertical">
-                                    <ms:MaterialSymbolIcon
-                                        x:Name="Icon_Eraser1"
-                                        Width="30"
-                                        Height="22"
-                                        FontSize="16"
-                                        Foreground="{DynamicResource FloatBarForeground}"
-                                        Symbol="InkEraser" />
-                                    <TextBlock
-                                        Margin="1,-1,0,0"
-                                        FontSize="8"
-                                        Foreground="{DynamicResource FloatBarForeground}"
-                                        Text="圆形擦"
-                                        TextAlignment="Center"
-                                        Visibility="{Binding ElementName=FloatBarSelectIconTextBlock, Path=Visibility}" />
-                                </ikw:SimpleStackPanel>
+                                    CornerRadius="4">
+                                    <ikw:SimpleStackPanel
+                                        HorizontalAlignment="Center"
+                                        Orientation="Vertical">
+                                        <ms:MaterialSymbolIcon
+                                            x:Name="Icon_Eraser1"
+                                            Width="30"
+                                            Height="22"
+                                            FontSize="16"
+                                            Foreground="{DynamicResource FloatBarForeground}"
+                                            Symbol="InkEraser" />
+                                        <TextBlock
+                                            Margin="1,-1,0,0"
+                                            FontSize="8"
+                                            Foreground="{DynamicResource FloatBarForeground}"
+                                            Text="圆形擦"
+                                            TextAlignment="Center"
+                                            Visibility="{Binding ElementName=FloatBarSelectIconTextBlock, Path=Visibility}" />
+                                    </ikw:SimpleStackPanel>
+                                </Border>
                             </Button>
                             <Button
                                 Width="30"
@@ -5991,26 +6054,31 @@
                                 Padding="0"
                                 BorderThickness="0"
                                 Click="EraserIconByStrokes_Click">
-                                <ikw:SimpleStackPanel
+                                <Border
                                     Name="EraserByStrokes_Icon"
-                                    HorizontalAlignment="Center"
+                                    Width="30"
+                                    Height="32"
                                     Background="Transparent"
-                                    Orientation="Vertical">
-                                    <ms:MaterialSymbolIcon
-                                        x:Name="Icon_EraserByStrokes1"
-                                        Width="30"
-                                        Height="22"
-                                        FontSize="16"
-                                        Foreground="{DynamicResource FloatBarForeground}"
-                                        Symbol="InkEraser" />
-                                    <TextBlock
-                                        Margin="1,-1,0,0"
-                                        FontSize="8"
-                                        Foreground="{DynamicResource FloatBarForeground}"
-                                        Text="墨迹擦"
-                                        TextAlignment="Center"
-                                        Visibility="{Binding ElementName=FloatBarSelectIconTextBlock, Path=Visibility}" />
-                                </ikw:SimpleStackPanel>
+                                    CornerRadius="4">
+                                    <ikw:SimpleStackPanel
+                                        HorizontalAlignment="Center"
+                                        Orientation="Vertical">
+                                        <ms:MaterialSymbolIcon
+                                            x:Name="Icon_EraserByStrokes1"
+                                            Width="30"
+                                            Height="22"
+                                            FontSize="16"
+                                            Foreground="{DynamicResource FloatBarForeground}"
+                                            Symbol="InkEraser" />
+                                        <TextBlock
+                                            Margin="1,-1,0,0"
+                                            FontSize="8"
+                                            Foreground="{DynamicResource FloatBarForeground}"
+                                            Text="墨迹擦"
+                                            TextAlignment="Center"
+                                            Visibility="{Binding ElementName=FloatBarSelectIconTextBlock, Path=Visibility}" />
+                                    </ikw:SimpleStackPanel>
+                                </Border>
                             </Button>
                             <Button
                                 Width="30"
@@ -6018,26 +6086,31 @@
                                 Padding="0"
                                 BorderThickness="0"
                                 Click="SymbolIconSelect_Click">
-                                <ikw:SimpleStackPanel
+                                <Border
                                     Name="SymbolIconSelect"
-                                    HorizontalAlignment="Center"
+                                    Width="30"
+                                    Height="32"
                                     Background="Transparent"
-                                    Orientation="Vertical">
-                                    <ms:MaterialSymbolIcon
-                                        x:Name="Icon_Select1"
-                                        Width="30"
-                                        Height="22"
-                                        FontSize="16"
-                                        Foreground="{DynamicResource FloatBarForeground}"
-                                        Symbol="LassoSelect" />
-                                    <TextBlock
-                                        Margin="1,-1,0,0"
-                                        FontSize="8"
-                                        Foreground="{DynamicResource FloatBarForeground}"
-                                        Text="选择"
-                                        TextAlignment="Center"
-                                        Visibility="{Binding ElementName=FloatBarSelectIconTextBlock, Path=Visibility}" />
-                                </ikw:SimpleStackPanel>
+                                    CornerRadius="4">
+                                    <ikw:SimpleStackPanel
+                                        HorizontalAlignment="Center"
+                                        Orientation="Vertical">
+                                        <ms:MaterialSymbolIcon
+                                            x:Name="Icon_Select1"
+                                            Width="30"
+                                            Height="22"
+                                            FontSize="16"
+                                            Foreground="{DynamicResource FloatBarForeground}"
+                                            Symbol="LassoSelect" />
+                                        <TextBlock
+                                            Margin="1,-1,0,0"
+                                            FontSize="8"
+                                            Foreground="{DynamicResource FloatBarForeground}"
+                                            Text="选择"
+                                            TextAlignment="Center"
+                                            Visibility="{Binding ElementName=FloatBarSelectIconTextBlock, Path=Visibility}" />
+                                    </ikw:SimpleStackPanel>
+                                </Border>
                             </Button>
                             <Button
                                 Width="30"

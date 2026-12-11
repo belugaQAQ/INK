@@ -25,22 +25,10 @@ namespace Ink_Canvas
             }
             ComboBoxTheme_SelectionChanged(null, null);
             CheckColorTheme(true);
-            if (BoardPen.Opacity == 1)
-            {
-                BoardPen.Background = (Brush)Application.Current.FindResource("BoardBarBackground");
-            }
-            if (BoardEraser.Opacity == 1)
-            {
-                BoardEraser.Background = (Brush)Application.Current.FindResource("BoardBarBackground");
-            }
-            if (BoardSelect.Opacity == 1)
-            {
-                BoardSelect.Background = (Brush)Application.Current.FindResource("BoardBarBackground");
-            }
-            if (BoardEraserByStrokes.Opacity == 1)
-            {
-                BoardEraserByStrokes.Background = (Brush)Application.Current.FindResource("BoardBarBackground");
-            }
+            BoardPen.SetResourceReference(Border.BackgroundProperty, BoardPen.Opacity == 1 ? "BoardBarBackground" : "BoardBarSelectedBackground");
+            BoardEraser.SetResourceReference(Border.BackgroundProperty, BoardEraser.Opacity == 1 ? "BoardBarBackground" : "BoardBarSelectedBackground");
+            BoardSelect.SetResourceReference(Border.BackgroundProperty, BoardSelect.Opacity == 1 ? "BoardBarBackground" : "BoardBarSelectedBackground");
+            BoardEraserByStrokes.SetResourceReference(Border.BackgroundProperty, BoardEraserByStrokes.Opacity == 1 ? "BoardBarBackground" : "BoardBarSelectedBackground");
         }
 
         private void BoardEraserIcon_Click(object sender, RoutedEventArgs e)

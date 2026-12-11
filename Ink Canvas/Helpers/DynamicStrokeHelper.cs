@@ -63,6 +63,27 @@ namespace Ink_Canvas.Helpers
         public static readonly Guid ModeledPropertyGuid = new Guid("7E9F6C2B-4B41-4A9E-9F6A-3D2C8E1B5F01");
 
         /// <summary>
+        /// 生成从起点到终点的直线点集（长线段插值 1/3 与 2/3 锚点，保持与橡皮擦分段兼容）。
+        /// </summary>
+        public static StylusPointCollection BuildStraightLinePoints(Point start, Point end)
+        {
+            var pts = new StylusPointCollection
+            {
+                new StylusPoint(start.X, start.Y, 0.5f)
+            };
+            double dx = end.X - start.X;
+            double dy = end.Y - start.Y;
+            double dist = Math.Sqrt(dx * dx + dy * dy);
+            if (dist > 100.0)
+            {
+                pts.Add(new StylusPoint(start.X + dx / 3.0, start.Y + dy / 3.0, 0.5f));
+                pts.Add(new StylusPoint(start.X + dx * 2.0 / 3.0, start.Y + dy * 2.0 / 3.0, 0.5f));
+            }
+            pts.Add(new StylusPoint(end.X, end.Y, 0.5f));
+            return pts;
+        }
+
+        /// <summary>
         /// 经过验证的微过阻尼像素坐标系参数（参考 oh_my_lazerboard / Google ink-stroke-modeler）：
         /// - SpringMassConstant = 1 / 2800, DragConstant = 112（阻尼比 ~1.06，零过冲零振荡）
         /// - WobbleSmoother: 0.06s 窗口，40~220 px/s 低速防抖
@@ -140,7 +161,7 @@ namespace Ink_Canvas.Helpers
 
             if (count == 1)
             {
-                float scale = applyFullEndTaper ? 0.75f : 0.45f;
+                float scale = applyFullEndTaper ? 1.05f : 0.85f;
                 float p = (preserveHardwarePressure && points[0].Pressure >= 0f)
                     ? points[0].Pressure
                     : (float)(scale / DynamicRibbonStroke.PressureToScaleFactor);
@@ -211,6 +232,19 @@ namespace Ink_Canvas.Helpers
             }
 
             float totalLen = cumLen[count - 1];
+            float dotThreshold = Math.Max(baseRadius * 4.0f, 6.0f);
+            if (totalLen < dotThreshold)
+            {
+                // 轻点/短点（未形成有效笔画长度）时不收尖，保持饱满圆点
+                float dotScale = applyFullEndTaper ? 1.05f : 0.85f;
+                float dotPressure = ClampPressure((float)(dotScale / DynamicRibbonStroke.PressureToScaleFactor));
+                for (int i = 0; i < count; i++)
+                {
+                    result.Add(new StylusPoint(points[i].Position.X, points[i].Position.Y, dotPressure));
+                }
+                return result;
+            }
+
             float startLen = applyStartTaper ? Math.Min(totalLen * 0.25f, Math.Max(baseRadius * 3.5f, 22f)) : 0f;
             float endLen = applyFullEndTaper
                 ? Math.Min(totalLen * 0.45f, Math.Max(baseRadius * 7.0f, 56f))
@@ -257,7 +291,15 @@ namespace Ink_Canvas.Helpers
         /// </summary>
         public static StylusPointCollection ModelCompletedStroke(StylusPointCollection rawPoints, double baseDiameter = 2.5)
         {
-            if (rawPoints == null || rawPoints.Count < 2) return rawPoints;
+            if (rawPoints == null || rawPoints.Count == 0) return rawPoints;
+            if (rawPoints.Count == 1)
+            {
+                var single = new List<Result>(1)
+                {
+                    new Result { Position = new Vec2((float)rawPoints[0].X, (float)rawPoints[0].Y), Pressure = -1f }
+                };
+                return BuildStyledPointsFromResults(single, baseDiameter, applyFullEndTaper: true, preserveHardwarePressure: false);
+            }
 
             var modeler = new StrokeModeler();
             if (!modeler.Reset(CreateDefaultPixelParams()).IsOk) return rawPoints;

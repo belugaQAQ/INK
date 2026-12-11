@@ -111,6 +111,7 @@ namespace Ink_Canvas
                 if (Settings.Appearance.IsEnableDisPlayFloatBarText)
                 {
                     FloatBarSelectIconTextBlock.Visibility = Visibility.Visible;
+                    Icon_Cursor.Height = 22;
                     Icon_Pen.Height = 22;
                     Icon_Eraser1.Height = 22;
                     Icon_EraserByStrokes1.Height = 22;
@@ -122,6 +123,7 @@ namespace Ink_Canvas
                 else
                 {
                     FloatBarSelectIconTextBlock.Visibility = Visibility.Collapsed;
+                    Icon_Cursor.Height = 32;
                     Icon_Pen.Height = 32;
                     Icon_Eraser1.Height = 32;
                     Icon_EraserByStrokes1.Height = 32;
@@ -387,7 +389,7 @@ namespace Ink_Canvas
                 }
                 else
                 {
-                    GridBackgroundCover.Background = new SolidColorBrush(StringToColor("#FF1F1F1F"));
+                    GridBackgroundCover.Background = new SolidColorBrush(StringToColor("#FF162924"));
                     lastBoardInkColor = 5;
                 }
 
@@ -475,15 +477,30 @@ namespace Ink_Canvas
                 if (Settings.InkToShape.IsInkToShapeEnabled)
                 {
                     ToggleSwitchEnableInkToShape.IsOn = true;
+                    LineStraightenSettingsPanel.Visibility = Visibility.Visible;
                 }
                 else
                 {
                     ToggleSwitchEnableInkToShape.IsOn = false;
+                    LineStraightenSettingsPanel.Visibility = Visibility.Collapsed;
                 }
+                double sensitivity = Math.Max(0.0, Math.Min(2.0, Settings.InkToShape.LineStraightenSensitivity));
+                Settings.InkToShape.LineStraightenSensitivity = sensitivity;
+                LineStraightenSensitivitySlider.Value = sensitivity;
+
+                int lengthThreshold = Settings.InkToShape.AutoStraightenLineThreshold > 0
+                    ? Math.Max(20, Math.Min(300, Settings.InkToShape.AutoStraightenLineThreshold))
+                    : 80;
+                Settings.InkToShape.AutoStraightenLineThreshold = lengthThreshold;
+                AutoStraightenLineThresholdSlider.Value = lengthThreshold;
             }
             else
             {
                 Settings.InkToShape = new InkToShape();
+                ToggleSwitchEnableInkToShape.IsOn = true;
+                LineStraightenSettingsPanel.Visibility = Visibility.Visible;
+                LineStraightenSensitivitySlider.Value = Settings.InkToShape.LineStraightenSensitivity;
+                AutoStraightenLineThresholdSlider.Value = Settings.InkToShape.AutoStraightenLineThreshold;
             }
             // RandSettings
             if (Settings.RandSettings != null)

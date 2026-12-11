@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <RootNamespace>MaterialColor</RootNamespace>
+    <AssemblyName>MaterialColor</AssemblyName>
+    <Version>1.0.0</Version>
+    <Description>C# implementation of Material 3 Expressive (M3E) dynamic color engine: HCT color space, CAM16, tonal palettes, and DynamicScheme token generation.</Description>
+    <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
+  </PropertyGroup>
+
+</Project>

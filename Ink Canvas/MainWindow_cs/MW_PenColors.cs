@@ -122,7 +122,7 @@ namespace Ink_Canvas
                     }
                     else
                     {
-                        GridBackgroundCover.Background = new SolidColorBrush(StringToColor("#FF1F1F1F"));
+                        GridBackgroundCover.Background = new SolidColorBrush(StringToColor("#FF162924"));
                         isUselightThemeColor = true;
                     }
                 }

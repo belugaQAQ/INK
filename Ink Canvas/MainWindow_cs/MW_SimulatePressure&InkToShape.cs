@@ -272,9 +272,11 @@ namespace Ink_Canvas
                                     var pointList = p.ToList();
                                     //pointList.Add(p[0]);
                                     var point = new StylusPointCollection(pointList);
+                                    var triangleDa = inkCanvas.DefaultDrawingAttributes.Clone();
+                                    triangleDa.IgnorePressure = true;
                                     var stroke = new Stroke(GenerateFakePressureTriangle(point))
                                     {
-                                        DrawingAttributes = inkCanvas.DefaultDrawingAttributes.Clone()
+                                        DrawingAttributes = triangleDa
                                     };
                                     SetNewBackupOfStroke();
                                     _currentCommitType = CommitReason.ShapeRecognition;
@@ -312,9 +314,11 @@ namespace Ink_Canvas
                                     var pointList = p.ToList();
                                     pointList.Add(p[0]);
                                     var point = new StylusPointCollection(pointList);
+                                    var rectDa = inkCanvas.DefaultDrawingAttributes.Clone();
+                                    rectDa.IgnorePressure = true;
                                     var stroke = new Stroke(GenerateFakePressureRectangle(point))
                                     {
-                                        DrawingAttributes = inkCanvas.DefaultDrawingAttributes.Clone()
+                                        DrawingAttributes = rectDa
                                     };
                                     SetNewBackupOfStroke();
                                     _currentCommitType = CommitReason.ShapeRecognition;
@@ -325,25 +329,57 @@ namespace Ink_Canvas
                                     newStrokes = new StrokeCollection();
                                 }
                             }
+                            else if (drawingShapeMode == 0 && !forceEraser && inkColor <= 100 && Settings.InkToShape.LineStraightenSensitivity > 0)
+                            {
+                                if (TryRecognizePointToPointLine(e.Stroke, Settings.InkToShape.LineStraightenSensitivity, out Point lineStart, out Point lineEnd))
+                                {
+                                    var lineDa = e.Stroke.DrawingAttributes.Clone();
+                                    lineDa.IgnorePressure = true;
+                                    var straightStroke = new Stroke(DynamicStrokeHelper.BuildStraightLinePoints(lineStart, lineEnd), lineDa);
+                                    SetNewBackupOfStroke();
+                                    _currentCommitType = CommitReason.ShapeRecognition;
+                                    inkCanvas.Strokes.Remove(e.Stroke);
+                                    inkCanvas.Strokes.Add(straightStroke);
+                                    _currentCommitType = CommitReason.UserInput;
+                                    GridInkCanvasSelectionCover.Visibility = Visibility.Collapsed;
+                                    int idxInNew = newStrokes.IndexOf(e.Stroke);
+                                    if (idxInNew >= 0) newStrokes[idxInNew] = straightStroke;
+                                }
+                            }
                         }
                         catch { }
                     }
                     InkToShapeProcess();
+
+                    if (!inkCanvas.Strokes.Contains(e.Stroke))
+                    {
+                        if (Settings.Canvas.InkStyle == 0 && _dynamicRibbonRenderer != null && e.Stroke.StylusPoints.Count > 0)
+                        {
+                            Point expectedStart = new Point(e.Stroke.StylusPoints[0].X, e.Stroke.StylusPoints[0].Y);
+                            _dynamicRibbonRenderer.ConsumeCompletedPoints(expectedStart);
+                            _dynamicRibbonRenderer.NotifyStrokeCollected();
+                        }
+                        return;
+                    }
                 }
 
+
+                if (inkColor > 100)
+                { // 荧光笔功能
+                    return;
+                }
 
                 foreach (StylusPoint stylusPoint in e.Stroke.StylusPoints)
                 {
                     //LogHelper.WriteLogToFile(stylusPoint.PressureFactor.ToString(), LogHelper.LogType.Info);
                     // 检查是否是压感笔书写
-                    //if (stylusPoint.PressureFactor != 0.5 && stylusPoint.PressureFactor != 0)
                     if ((stylusPoint.PressureFactor > 0.501 || stylusPoint.PressureFactor < 0.5) && stylusPoint.PressureFactor != 0)
                     {
-                        return;
-                    }
-                    if (inkColor > 100)
-                    { // 荧光笔功能
-                        return;
+                        if (Settings.Canvas.InkStyle != 0)
+                        {
+                            return;
+                        }
+                        break;
                     }
                 }
 
@@ -476,7 +512,17 @@ namespace Ink_Canvas
                                     int idx = inkCanvas.Strokes.IndexOf(e.Stroke);
                                     if (idx >= 0)
                                     {
-                                        inkCanvas.Strokes[idx] = ribbonStroke;
+                                        var prevCommitType = _currentCommitType;
+                                        _currentCommitType = CommitReason.CodeInput;
+                                        try
+                                        {
+                                            inkCanvas.Strokes[idx] = ribbonStroke;
+                                        }
+                                        finally
+                                        {
+                                            _currentCommitType = prevCommitType;
+                                        }
+                                        timeMachine.ReplaceStrokeReference(e.Stroke, ribbonStroke);
                                     }
                                     _dynamicRibbonRenderer?.NotifyStrokeCollected();
                                 }
@@ -554,40 +600,40 @@ namespace Ink_Canvas
         public StylusPointCollection GenerateFakePressureTriangle(StylusPointCollection points)
         {
             var newPoint = new StylusPointCollection();
-            newPoint.Add(new StylusPoint(points[0].X, points[0].Y, (float)0.4));
+            newPoint.Add(new StylusPoint(points[0].X, points[0].Y, 0.5f));
             var cPoint = GetCenterPoint(points[0], points[1]);
-            newPoint.Add(new StylusPoint(cPoint.X, cPoint.Y, (float)0.8));
-            newPoint.Add(new StylusPoint(points[1].X, points[1].Y, (float)0.4));
-            newPoint.Add(new StylusPoint(points[1].X, points[1].Y, (float)0.4));
+            newPoint.Add(new StylusPoint(cPoint.X, cPoint.Y, 0.5f));
+            newPoint.Add(new StylusPoint(points[1].X, points[1].Y, 0.5f));
+            newPoint.Add(new StylusPoint(points[1].X, points[1].Y, 0.5f));
             cPoint = GetCenterPoint(points[1], points[2]);
-            newPoint.Add(new StylusPoint(cPoint.X, cPoint.Y, (float)0.8));
-            newPoint.Add(new StylusPoint(points[2].X, points[2].Y, (float)0.4));
-            newPoint.Add(new StylusPoint(points[2].X, points[2].Y, (float)0.4));
+            newPoint.Add(new StylusPoint(cPoint.X, cPoint.Y, 0.5f));
+            newPoint.Add(new StylusPoint(points[2].X, points[2].Y, 0.5f));
+            newPoint.Add(new StylusPoint(points[2].X, points[2].Y, 0.5f));
             cPoint = GetCenterPoint(points[2], points[0]);
-            newPoint.Add(new StylusPoint(cPoint.X, cPoint.Y, (float)0.8));
-            newPoint.Add(new StylusPoint(points[0].X, points[0].Y, (float)0.4));
+            newPoint.Add(new StylusPoint(cPoint.X, cPoint.Y, 0.5f));
+            newPoint.Add(new StylusPoint(points[0].X, points[0].Y, 0.5f));
             return newPoint;
         }
 
         public StylusPointCollection GenerateFakePressureRectangle(StylusPointCollection points)
         {
             var newPoint = new StylusPointCollection();
-            newPoint.Add(new StylusPoint(points[0].X, points[0].Y, (float)0.4));
+            newPoint.Add(new StylusPoint(points[0].X, points[0].Y, 0.5f));
             var cPoint = GetCenterPoint(points[0], points[1]);
-            newPoint.Add(new StylusPoint(cPoint.X, cPoint.Y, (float)0.8));
-            newPoint.Add(new StylusPoint(points[1].X, points[1].Y, (float)0.4));
-            newPoint.Add(new StylusPoint(points[1].X, points[1].Y, (float)0.4));
+            newPoint.Add(new StylusPoint(cPoint.X, cPoint.Y, 0.5f));
+            newPoint.Add(new StylusPoint(points[1].X, points[1].Y, 0.5f));
+            newPoint.Add(new StylusPoint(points[1].X, points[1].Y, 0.5f));
             cPoint = GetCenterPoint(points[1], points[2]);
-            newPoint.Add(new StylusPoint(cPoint.X, cPoint.Y, (float)0.8));
-            newPoint.Add(new StylusPoint(points[2].X, points[2].Y, (float)0.4));
-            newPoint.Add(new StylusPoint(points[2].X, points[2].Y, (float)0.4));
+            newPoint.Add(new StylusPoint(cPoint.X, cPoint.Y, 0.5f));
+            newPoint.Add(new StylusPoint(points[2].X, points[2].Y, 0.5f));
+            newPoint.Add(new StylusPoint(points[2].X, points[2].Y, 0.5f));
             cPoint = GetCenterPoint(points[2], points[3]);
-            newPoint.Add(new StylusPoint(cPoint.X, cPoint.Y, (float)0.8));
-            newPoint.Add(new StylusPoint(points[3].X, points[3].Y, (float)0.4));
-            newPoint.Add(new StylusPoint(points[3].X, points[3].Y, (float)0.4));
+            newPoint.Add(new StylusPoint(cPoint.X, cPoint.Y, 0.5f));
+            newPoint.Add(new StylusPoint(points[3].X, points[3].Y, 0.5f));
+            newPoint.Add(new StylusPoint(points[3].X, points[3].Y, 0.5f));
             cPoint = GetCenterPoint(points[3], points[0]);
-            newPoint.Add(new StylusPoint(cPoint.X, cPoint.Y, (float)0.8));
-            newPoint.Add(new StylusPoint(points[0].X, points[0].Y, (float)0.4));
+            newPoint.Add(new StylusPoint(cPoint.X, cPoint.Y, 0.5f));
+            newPoint.Add(new StylusPoint(points[0].X, points[0].Y, 0.5f));
             return newPoint;
         }
 
@@ -599,6 +645,83 @@ namespace Ink_Canvas
         public StylusPoint GetCenterPoint(StylusPoint point1, StylusPoint point2)
         {
             return new StylusPoint((point1.X + point2.X) / 2, (point1.Y + point2.Y) / 2);
+        }
+
+        private bool TryRecognizePointToPointLine(Stroke stroke, double sensitivity, out Point start, out Point end)
+        {
+            start = default(Point);
+            end = default(Point);
+            if (stroke == null || stroke.StylusPoints == null || stroke.StylusPoints.Count < 2 || sensitivity <= 0)
+            {
+                return false;
+            }
+
+            var pts = stroke.StylusPoints;
+            start = new Point(pts[0].X, pts[0].Y);
+            end = new Point(pts[pts.Count - 1].X, pts[pts.Count - 1].Y);
+
+            double dx = end.X - start.X;
+            double dy = end.Y - start.Y;
+            double chordLen = Math.Sqrt(dx * dx + dy * dy);
+            int baseThreshold = Settings.InkToShape.AutoStraightenLineThreshold > 0
+                ? Settings.InkToShape.AutoStraightenLineThreshold
+                : 80;
+            double adaptiveThreshold = baseThreshold * GetResolutionScale();
+            if (chordLen < adaptiveThreshold)
+            {
+                return false;
+            }
+
+            double pathLen = 0.0;
+            double totalDev = 0.0;
+            double maxDev = 0.0;
+            double ux = dx / chordLen;
+            double uy = dy / chordLen;
+
+            Point prev = start;
+            for (int i = 1; i < pts.Count; i++)
+            {
+                Point cur = new Point(pts[i].X, pts[i].Y);
+                double segDx = cur.X - prev.X;
+                double segDy = cur.Y - prev.Y;
+                pathLen += Math.Sqrt(segDx * segDx + segDy * segDy);
+                prev = cur;
+
+                double vx = cur.X - start.X;
+                double vy = cur.Y - start.Y;
+                double dev = Math.Abs(vx * uy - vy * ux);
+                totalDev += dev;
+                if (dev > maxDev)
+                {
+                    maxDev = dev;
+                }
+            }
+
+            if (pathLen <= 0.0)
+            {
+                return false;
+            }
+
+            double clampedSensitivity = Math.Max(0.05, Math.Min(2.0, sensitivity));
+            double quickThreshold = Math.Max(0.01, clampedSensitivity * 0.2);
+            double quickRelativeThreshold = chordLen * quickThreshold;
+            double avgDev = totalDev / (pts.Count - 1);
+            double deviationThreshold = Math.Max(avgDev, maxDev * 0.7);
+            double minRatio = Math.Max(0.75, 0.96 - clampedSensitivity * 0.08);
+
+            return deviationThreshold <= quickRelativeThreshold && (chordLen / pathLen) >= minRatio;
+        }
+
+        // 分辨率自适应：以 1080P 为基准，返回当前分辨率下的阈值倍数
+        private double GetResolutionScale()
+        {
+            double baseWidth = 1920.0;
+            double baseHeight = 1080.0;
+            double screenWidth = SystemParameters.PrimaryScreenWidth;
+            double screenHeight = SystemParameters.PrimaryScreenHeight;
+            double scaleW = screenWidth / baseWidth;
+            double scaleH = screenHeight / baseHeight;
+            return (scaleW + scaleH) / 2.0;
         }
     }
 }

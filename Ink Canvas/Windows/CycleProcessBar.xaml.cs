@@ -23,14 +23,9 @@ namespace Ink_Canvas.ProcessBars
 
         private void SetRingColor(bool isPaused)
         {
-            if (isPaused)
-            {
-                myCycleProcessBar.Stroke = new SolidColorBrush(StringToColor("#FF1A71C8"));
-            }
-            else
-            {
-                myCycleProcessBar.Stroke = new SolidColorBrush(StringToColor("#FF0067C1"));
-            }
+            myCycleProcessBar.SetResourceReference(
+                System.Windows.Shapes.Shape.StrokeProperty,
+                isPaused ? "M3ESecondaryBrush" : "M3EPrimaryBrush");
         }
 
         private Color StringToColor(string colorStr)

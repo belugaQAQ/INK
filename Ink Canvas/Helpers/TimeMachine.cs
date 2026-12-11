@@ -36,6 +36,22 @@ namespace Ink_Canvas.Helpers
             NotifyUndoRedoState();
         }
 
+        public void ReplaceStrokeReference(Stroke oldStroke, Stroke newStroke)
+        {
+            if (oldStroke == null || newStroke == null) return;
+            for (int i = _currentStrokeHistory.Count - 1; i >= 0; i--)
+            {
+                var current = _currentStrokeHistory[i].CurrentStroke;
+                if (current == null) continue;
+                int idx = current.IndexOf(oldStroke);
+                if (idx >= 0)
+                {
+                    current[idx] = newStroke;
+                    break;
+                }
+            }
+        }
+
         public void CommitStrokeShapeHistory(StrokeCollection strokeToBeReplaced, StrokeCollection generatedStroke)
         {
             CheckHistoryIndex();

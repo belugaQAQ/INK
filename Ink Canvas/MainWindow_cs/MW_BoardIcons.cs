@@ -57,8 +57,9 @@ namespace Ink_Canvas
                         k = 1.8;
                         break;
                 }
-                inkCanvas.EraserShape = new EllipseStylusShape(k * 90, k * 90);
-                inkCanvas.EditingMode = InkCanvasEditingMode.EraseByPoint;
+                UpdateEraserSizeFromSettings();
+                inkCanvas.EditingMode = InkCanvasEditingMode.None;
+                EnableEraserOverlay(hitTestVisible: true);
                 drawingShapeMode = 0;
 
                 inkCanvas_EditingModeChanged(inkCanvas, null);
@@ -79,6 +80,7 @@ namespace Ink_Canvas
                 forceEraser = true;
                 forcePointEraser = false;
 
+                DisableEraserOverlay();
                 inkCanvas.EraserShape = new EllipseStylusShape(5, 5);
                 inkCanvas.EditingMode = InkCanvasEditingMode.EraseByStroke;
                 drawingShapeMode = 0;

@@ -408,6 +408,15 @@ namespace Ink_Canvas
                 BoardComboBoxPenStyle.SelectedIndex = Settings.Canvas.InkStyle;
 
                 ComboBoxEraserSize.SelectedIndex = Settings.Canvas.EraserSize;
+                ComboBoxEraserShapeType.SelectedIndex = Settings.Canvas.EraserShapeType == 1 ? 1 : 0;
+                isEraserCircleShape = Settings.Canvas.EraserShapeType == 0;
+                ToggleSwitchEnablePalmEraser.IsOn = Settings.Canvas.EnablePalmEraser;
+                int palmSens = Math.Max(0, Math.Min(2, Settings.Canvas.PalmEraserSensitivity));
+                Settings.Canvas.PalmEraserSensitivity = palmSens;
+                ComboBoxPalmEraserSensitivity.SelectedIndex = palmSens;
+                ComboBoxPalmEraserSensitivity.IsEnabled = Settings.Canvas.EnablePalmEraser;
+                UpdateEraserSizeFromSettings();
+                UpdateEraserStyle();
 
                 if (Settings.Canvas.HideStrokeWhenSelecting)
                 {

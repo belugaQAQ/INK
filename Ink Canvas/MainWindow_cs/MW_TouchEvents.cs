@@ -59,19 +59,15 @@ namespace Ink_Canvas
                 && (boundWidth > BoundsWidth))
             {
                 if (drawingShapeMode == 0 && forceEraser) return;
-                double EraserThresholdValue = Settings.Startup.IsEnableNibMode ? Settings.Advanced.NibModeBoundsWidthThresholdValue : Settings.Advanced.FingerModeBoundsWidthThresholdValue;
-                if (boundWidth > BoundsWidth * EraserThresholdValue)
+                if (TryHandlePalmTouch(e, true)) return;
+                if (!Settings.Canvas.EnablePalmEraser)
                 {
-                    boundWidth *= (Settings.Startup.IsEnableNibMode ? Settings.Advanced.NibModeBoundsWidthEraserSize : Settings.Advanced.FingerModeBoundsWidthEraserSize);
-                    if (Settings.Advanced.IsSpecialScreen) boundWidth *= Settings.Advanced.TouchMultiplier;
-                    inkCanvas.EraserShape = new EllipseStylusShape(boundWidth, boundWidth);
-                    TouchDownPointsList[e.TouchDevice.Id] = InkCanvasEditingMode.EraseByPoint;
-                    inkCanvas.EditingMode = InkCanvasEditingMode.EraseByPoint;
-                }
-                else
-                {
-                    inkCanvas.EraserShape = new EllipseStylusShape(5, 5);
-                    inkCanvas.EditingMode = InkCanvasEditingMode.EraseByStroke;
+                    double EraserThresholdValue = Settings.Startup.IsEnableNibMode ? Settings.Advanced.NibModeBoundsWidthThresholdValue : Settings.Advanced.FingerModeBoundsWidthThresholdValue;
+                    if (boundWidth <= BoundsWidth * EraserThresholdValue)
+                    {
+                        inkCanvas.EraserShape = new EllipseStylusShape(5, 5);
+                        inkCanvas.EditingMode = InkCanvasEditingMode.EraseByStroke;
+                    }
                 }
             }
             else
@@ -452,15 +448,9 @@ namespace Ink_Canvas
             {
                 isLastTouchEraser = true;
                 if (drawingShapeMode == 0 && forceEraser) return;
+                if (TryHandlePalmTouch(e, true)) return;
                 double EraserThresholdValue = Settings.Startup.IsEnableNibMode ? Settings.Advanced.NibModeBoundsWidthThresholdValue : Settings.Advanced.FingerModeBoundsWidthThresholdValue;
-                if (boundsWidth > BoundsWidth * EraserThresholdValue)
-                {
-                    boundsWidth *= (Settings.Startup.IsEnableNibMode ? Settings.Advanced.NibModeBoundsWidthEraserSize : Settings.Advanced.FingerModeBoundsWidthEraserSize);
-                    if (Settings.Advanced.IsSpecialScreen) boundsWidth *= Settings.Advanced.TouchMultiplier;
-                    inkCanvas.EraserShape = new EllipseStylusShape(boundsWidth, boundsWidth);
-                    inkCanvas.EditingMode = InkCanvasEditingMode.EraseByPoint;
-                }
-                else
+                if (boundsWidth <= BoundsWidth * EraserThresholdValue)
                 {
                     if (BtnPPTSlideShowEnd.Visibility == Visibility.Visible && inkCanvas.Strokes.Count == 0 && Settings.PowerPointSettings.IsEnableFingerGestureSlideShowControl)
                     {
@@ -501,6 +491,7 @@ namespace Ink_Canvas
         private void inkCanvas_PreviewTouchDown(object sender, TouchEventArgs e)
         {
             dec.Add(e.TouchDevice.Id);
+            if (TryHandlePalmTouch(e, true)) return;
             //设备1个的时候，记录中心点
             if (dec.Count == 1)
             {
@@ -526,6 +517,7 @@ namespace Ink_Canvas
 
         private void inkCanvas_PreviewTouchUp(object sender, TouchEventArgs e)
         {
+            if (FinishPalmTouch(e)) return;
             //手势完成后切回之前的状态（多指书写模式下由多指流程接管，禁止中途切回 Ink）
             if (!isInMultiTouchMode && dec.Count > 1)
             {

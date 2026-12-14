@@ -1916,6 +1916,7 @@ namespace MaterialSymbols
         InfoI,
         Infrared,
         InkEraser,
+        AreaEraser,
         InkEraserOff,
         InkHighlighter,
         InkHighlighterMove,

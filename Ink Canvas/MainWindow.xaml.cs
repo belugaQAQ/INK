@@ -150,6 +150,10 @@ namespace Ink_Canvas
         {
             var inkCanvas1 = sender as InkCanvas;
             if (inkCanvas1 == null) return;
+            if (inkCanvas1.EditingMode != InkCanvasEditingMode.None && isUsingGeometryEraser && !isPalmEraserActive)
+            {
+                DisableEraserOverlay();
+            }
             bool isInk = inkCanvas1.EditingMode == InkCanvasEditingMode.Ink;
             _dynamicRibbonRenderer?.SetInkMode(isInk);
             if (!isInk)
@@ -171,7 +175,7 @@ namespace Ink_Canvas
             {
                 inkCanvas1.ForceCursor = false;
             }
-            if (inkCanvas1.EditingMode == InkCanvasEditingMode.Ink) forcePointEraser = !forcePointEraser;
+            if (inkCanvas1.EditingMode == InkCanvasEditingMode.Ink && !isPalmEraserActive) forcePointEraser = !forcePointEraser;
         }
 
         #endregion Ink Canvas Functions

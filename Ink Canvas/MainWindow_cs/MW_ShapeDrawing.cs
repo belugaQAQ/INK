@@ -474,6 +474,7 @@ namespace Ink_Canvas
 
         private void inkCanvas_TouchMove(object sender, TouchEventArgs e)
         {
+            if (TryHandlePalmTouch(e, false)) return;
             if (isSingleFingerDragMode) return;
             if (drawingShapeMode != 0)
             {
@@ -1289,6 +1290,7 @@ namespace Ink_Canvas
 
         private void Main_Grid_TouchUp(object sender, TouchEventArgs e)
         {
+            if (FinishPalmTouch(e)) return;
             inkCanvas_MouseUp(sender, null);
             if (dec.Count == 0)
             {

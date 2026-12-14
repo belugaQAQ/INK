@@ -227,8 +227,8 @@ namespace Ink_Canvas.Helpers
             for (int i = 0; i < count; i++)
             {
                 float smoothedSpeed = 0.5f * (fwdSpeed[i] + bwdSpeed[i]);
-                float speedT = Clamp01(smoothedSpeed / 1800f);
-                speedScales[i] = Lerp(1.18f, 0.40f, Smoothstep(speedT));
+                float speedT = Clamp01(smoothedSpeed / 2200f);
+                speedScales[i] = Lerp(1.14f, 0.58f, Smoothstep(speedT));
             }
 
             float totalLen = cumLen[count - 1];
@@ -245,22 +245,22 @@ namespace Ink_Canvas.Helpers
                 return result;
             }
 
-            float startLen = applyStartTaper ? Math.Min(totalLen * 0.25f, Math.Max(baseRadius * 3.5f, 22f)) : 0f;
+            float startLen = applyStartTaper ? Math.Min(totalLen * 0.14f, Math.Max(baseRadius * 2.4f, 12f)) : 0f;
             float endLen = applyFullEndTaper
-                ? Math.Min(totalLen * 0.45f, Math.Max(baseRadius * 7.0f, 56f))
-                : Math.Min(totalLen * 0.22f, Math.Max(baseRadius * 3.0f, 24f));
+                ? Math.Min(totalLen * 0.28f, Math.Max(baseRadius * 5.0f, 34f))
+                : Math.Min(totalLen * 0.18f, Math.Max(baseRadius * 2.5f, 18f));
 
-            float minRadius = Math.Max(0.6f, baseRadius * 0.08f);
+            float minRadius = Math.Max(0.75f, baseRadius * 0.18f);
 
             for (int i = 0; i < count; i++)
             {
                 float s = cumLen[i];
                 float startTaper = (applyStartTaper && startLen > 0.001f)
-                    ? Lerp(0.45f, 1.0f, Smoothstep(Clamp01(s / startLen)))
+                    ? Lerp(0.68f, 1.0f, Smoothstep(Clamp01(s / startLen)))
                     : 1.0f;
 
                 float distFromEnd = totalLen - s;
-                float endMin = applyFullEndTaper ? 0.08f : 0.35f;
+                float endMin = applyFullEndTaper ? 0.22f : 0.45f;
                 float endTaper = endLen > 0.001f
                     ? Lerp(endMin, 1.0f, Smoothstep(Clamp01(distFromEnd / endLen)))
                     : 1.0f;

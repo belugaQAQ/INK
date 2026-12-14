@@ -297,6 +297,31 @@ namespace Ink_Canvas
         {
             if (!isLoaded) return;
             Settings.Canvas.EraserSize = ComboBoxEraserSize.SelectedIndex;
+            UpdateEraserSizeFromSettings();
+            SaveSettingsToFile();
+        }
+
+        private void ComboBoxEraserShapeType_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (!isLoaded) return;
+            Settings.Canvas.EraserShapeType = ComboBoxEraserShapeType.SelectedIndex;
+            isEraserCircleShape = Settings.Canvas.EraserShapeType == 0;
+            UpdateEraserStyle();
+            SaveSettingsToFile();
+        }
+
+        private void ToggleSwitchEnablePalmEraser_Toggled(object sender, RoutedEventArgs e)
+        {
+            if (!isLoaded) return;
+            Settings.Canvas.EnablePalmEraser = ToggleSwitchEnablePalmEraser.IsOn;
+            ComboBoxPalmEraserSensitivity.IsEnabled = ToggleSwitchEnablePalmEraser.IsOn;
+            SaveSettingsToFile();
+        }
+
+        private void ComboBoxPalmEraserSensitivity_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (!isLoaded) return;
+            Settings.Canvas.PalmEraserSensitivity = ComboBoxPalmEraserSensitivity.SelectedIndex;
             SaveSettingsToFile();
         }
 
@@ -733,6 +758,9 @@ namespace Ink_Canvas
             Settings.Canvas.IsShowCursor = false;
             Settings.Canvas.InkStyle = 0;
             Settings.Canvas.EraserSize = 1;
+            Settings.Canvas.EraserShapeType = 0;
+            Settings.Canvas.EnablePalmEraser = true;
+            Settings.Canvas.PalmEraserSensitivity = 1;
             Settings.Canvas.EraserType = 0;
             Settings.Canvas.HideStrokeWhenSelecting = false;
             Settings.Canvas.UsingWhiteboard = false;

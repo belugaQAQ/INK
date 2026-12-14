@@ -140,7 +140,7 @@ namespace Ink_Canvas.Helpers
             pts.Add(prev);
             radii.Add(ComputeRadius(baseDiameter, rawPoints[0].PressureFactor));
 
-            const double minDistSq = 0.25 * 0.25;
+            const double minDistSq = 0.75 * 0.75;
             for (int i = 1; i < rawPoints.Count; i++)
             {
                 Point cur = new Point(rawPoints[i].X, rawPoints[i].Y);

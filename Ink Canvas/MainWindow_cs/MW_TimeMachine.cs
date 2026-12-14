@@ -24,7 +24,7 @@ namespace Ink_Canvas
         }
 
         private CommitReason _currentCommitType = CommitReason.UserInput;
-        private bool IsEraseByPoint => inkCanvas.EditingMode == InkCanvasEditingMode.EraseByPoint;
+        private bool IsEraseByPoint => inkCanvas.EditingMode == InkCanvasEditingMode.EraseByPoint || isUsingGeometryEraser || isPalmEraserActive;
         private StrokeCollection ReplacedStroke;
         private StrokeCollection AddedStroke;
         private StrokeCollection CuboidStrokeCollection;

@@ -38,6 +38,12 @@ namespace Ink_Canvas
         public int InkStyle { get; set; } = 0;
         [JsonProperty("eraserSize")]
         public int EraserSize { get; set; } = 2;
+        [JsonProperty("eraserShapeType")]
+        public int EraserShapeType { get; set; } = 0; // 0 - 圆形/椭圆      1 - 矩形
+        [JsonProperty("enablePalmEraser")]
+        public bool EnablePalmEraser { get; set; } = true;
+        [JsonProperty("palmEraserSensitivity")]
+        public int PalmEraserSensitivity { get; set; } = 1; // 0 - 低, 1 - 中, 2 - 高
         [JsonProperty("eraserType")] 
         public int EraserType { get; set; } = 0; // 0 - 图标切换模式      1 - 面积擦     2 - 线条擦
         [JsonProperty("hideStrokeWhenSelecting")]

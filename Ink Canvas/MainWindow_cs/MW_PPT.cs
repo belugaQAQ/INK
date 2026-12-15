@@ -554,7 +554,7 @@ namespace Ink_Canvas
                     {
                         if (memoryStreams[Wn.View.CurrentShowPosition] != null && memoryStreams[Wn.View.CurrentShowPosition].Length > 0)
                         {
-                            inkCanvas.Strokes.Add(new StrokeCollection(memoryStreams[Wn.View.CurrentShowPosition]));
+                            inkCanvas.Strokes.Add(DynamicRibbonStroke.UpgradeModeledStrokes(new StrokeCollection(memoryStreams[Wn.View.CurrentShowPosition])));
                         }
                         currentShowPosition = Wn.View.CurrentShowPosition;
                     }

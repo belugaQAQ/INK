@@ -140,7 +140,7 @@ namespace Ink_Canvas
                                 {
                                     using (var strokesStream = strokesEntry.Open())
                                     {
-                                        var strokes = new StrokeCollection(strokesStream);
+                                        var strokes = DynamicRibbonStroke.UpgradeModeledStrokes(new StrokeCollection(strokesStream));
                                         ClearStrokes(true);
                                         timeMachine.ClearStrokeHistory();
                                         inkCanvas.Strokes.Add(strokes);
@@ -202,7 +202,7 @@ namespace Ink_Canvas
                             {
                                 fs.CopyTo(strokesStream);
                                 strokesStream.Seek(0, SeekOrigin.Begin);
-                                var strokes = new StrokeCollection(strokesStream);
+                                var strokes = DynamicRibbonStroke.UpgradeModeledStrokes(new StrokeCollection(strokesStream));
                                 ClearStrokes(true);
                                 timeMachine.ClearStrokeHistory();
                                 inkCanvas.Strokes.Add(strokes);

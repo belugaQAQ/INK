@@ -290,6 +290,12 @@ namespace Ink_Canvas
 
             if (eraseResult != null && eraseResult.Count > 0)
             {
+                bool isRibbon = hitStroke is DynamicRibbonStroke
+                    || hitStroke.ContainsPropertyData(DynamicStrokeHelper.ModeledPropertyGuid);
+                if (isRibbon)
+                {
+                    eraseResult = DynamicRibbonStroke.UpgradeModeledStrokes(eraseResult, forceRibbon: true);
+                }
                 inkCanvas.Strokes.Replace(hitStroke, eraseResult);
             }
             else
@@ -390,12 +396,11 @@ namespace Ink_Canvas
         private void CancelPalmTouchPreview(int id)
         {
             _dynamicRibbonRenderer?.CancelActiveStrokes();
-            if (VisualCanvasList.TryGetValue(id, out var canvas))
+            if (StrokeVisualList.TryGetValue(id, out var visual))
             {
-                inkCanvas.Children.Remove(canvas);
+                inkCanvas.RemovePreviewVisual(visual);
             }
             StrokeVisualList.Remove(id);
-            VisualCanvasList.Remove(id);
             TouchDownPointsList.Remove(id);
             DynamicStrokeSessionList.Remove(id);
         }

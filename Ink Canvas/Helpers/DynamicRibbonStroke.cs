@@ -35,6 +35,7 @@ namespace Ink_Canvas.Helpers
             });
         }
 
+        private readonly EventHandler _pointsChangedHandler;
         private StreamGeometry _cachedGeometry;
         private int _cachedPointCount = -1;
         private double _cachedWidth = -1;
@@ -45,17 +46,59 @@ namespace Ink_Canvas.Helpers
         public DynamicRibbonStroke(StylusPointCollection stylusPoints)
             : base(stylusPoints)
         {
-            StylusPointsChanged += (_, __) => InvalidateGeometryCache();
-            StylusPoints.Changed += (_, __) => InvalidateGeometryCache();
+            _pointsChangedHandler = (_, __) => InvalidateGeometryCache();
+            StylusPointsChanged += _pointsChangedHandler;
+            if (StylusPoints != null) StylusPoints.Changed += _pointsChangedHandler;
             DrawingAttributesChanged += (_, __) => InvalidateGeometryCache();
         }
 
         public DynamicRibbonStroke(StylusPointCollection stylusPoints, DrawingAttributes drawingAttributes)
             : base(stylusPoints, drawingAttributes)
         {
-            StylusPointsChanged += (_, __) => InvalidateGeometryCache();
-            StylusPoints.Changed += (_, __) => InvalidateGeometryCache();
+            _pointsChangedHandler = (_, __) => InvalidateGeometryCache();
+            StylusPointsChanged += _pointsChangedHandler;
+            if (StylusPoints != null) StylusPoints.Changed += _pointsChangedHandler;
             DrawingAttributesChanged += (_, __) => InvalidateGeometryCache();
+        }
+
+        protected override void OnStylusPointsReplaced(StylusPointsReplacedEventArgs e)
+        {
+            if (e != null)
+            {
+                if (e.PreviousStylusPoints != null) e.PreviousStylusPoints.Changed -= _pointsChangedHandler;
+                if (e.NewStylusPoints != null) e.NewStylusPoints.Changed += _pointsChangedHandler;
+            }
+            InvalidateGeometryCache();
+            base.OnStylusPointsReplaced(e);
+        }
+
+        public static Stroke UpgradeIfModeled(Stroke stroke, bool forceRibbon = false)
+        {
+            if (stroke == null || stroke is DynamicRibbonStroke) return stroke;
+            if (stroke.DrawingAttributes != null && stroke.DrawingAttributes.IsHighlighter) return stroke;
+            if (!forceRibbon && !stroke.ContainsPropertyData(DynamicStrokeHelper.ModeledPropertyGuid)) return stroke;
+
+            var ribbon = new DynamicRibbonStroke(stroke.StylusPoints.Clone(), stroke.DrawingAttributes.Clone());
+            foreach (Guid guid in stroke.GetPropertyDataIds())
+            {
+                ribbon.AddPropertyData(guid, stroke.GetPropertyData(guid));
+            }
+            if (!ribbon.ContainsPropertyData(DynamicStrokeHelper.ModeledPropertyGuid))
+            {
+                ribbon.AddPropertyData(DynamicStrokeHelper.ModeledPropertyGuid, true);
+            }
+            return ribbon;
+        }
+
+        public static StrokeCollection UpgradeModeledStrokes(StrokeCollection strokes, bool forceRibbon = false)
+        {
+            if (strokes == null || strokes.Count == 0) return strokes;
+            var upgraded = new StrokeCollection();
+            for (int i = 0; i < strokes.Count; i++)
+            {
+                upgraded.Add(UpgradeIfModeled(strokes[i], forceRibbon));
+            }
+            return upgraded;
         }
 
         public void InvalidateGeometryCache()
@@ -140,7 +183,7 @@ namespace Ink_Canvas.Helpers
             pts.Add(prev);
             radii.Add(ComputeRadius(baseDiameter, rawPoints[0].PressureFactor));
 
-            const double minDistSq = 0.75 * 0.75;
+            const double minDistSq = 0.2 * 0.2;
             for (int i = 1; i < rawPoints.Count; i++)
             {
                 Point cur = new Point(rawPoints[i].X, rawPoints[i].Y);

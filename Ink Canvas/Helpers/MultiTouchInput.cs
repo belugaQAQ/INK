@@ -18,6 +18,7 @@ namespace Ink_Canvas.Helpers
         public VisualCanvas(DrawingVisual visual)
         {
             Visual = visual;
+            IsHitTestVisible = false;
             AddVisualChild(visual);
         }
 
